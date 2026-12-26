@@ -28,7 +28,7 @@ There are no developer servers (spec §1.1, §11), so mail has to leave from the
 
 Three parts, each useful alone, in this order:
 
-1. **Email this save:** an action in the detail view and the row menu. It opens the compose sheet addressed to you, with the title, URL, description, tags, and note. A page save attaches its `.md` export (FR-7). Your address is typed once in Settings and stays on that device.
+1. **Email this save:** an action in the detail view, next to export. It opens the compose sheet addressed to you, with the title, URL, description, tags, and note. A page save attaches its `.md` export (FR-7). Your address is typed once in Settings and stays on that device.
 2. **Shortcuts action, "Get Saves":** filters by date, tag, and kind, and returns the title, URL, description, and tags. This covers the automatic email digest without Satchel handling any mail credentials, and it also works with Reminders, Notes, and other apps.
 3. **Weekly digest notification:** off by default, with a day and time. Tapping it opens the library filtered to that week. Permission is requested when you turn it on, never at launch.
 
