@@ -32,6 +32,31 @@ import Testing
         var testDescription: String { name }
     }
 
+    /// Each entry holds only what the filter rules read; `item` fills in the rest.
+    struct FilterVector: Decodable, Sendable, CustomTestStringConvertible {
+        struct Entry: Decodable, Sendable {
+            let id: String
+            let kind: ItemKind
+            let normalizedUrl: String
+            let tags: [String]
+            let createdAt: String
+
+            var item: Item {
+                Item(
+                    id: id, kind: kind, url: normalizedUrl, canonicalURL: normalizedUrl, normalizedURL: normalizedUrl,
+                    title: id, tags: tags, createdAt: createdAt, updatedAt: createdAt, metadataStatus: .complete,
+                    source: ItemSource(client: .chrome, version: "2026.10.0"))
+            }
+        }
+
+        let name: String
+        let items: [Entry]
+        let filter: LibraryFilter
+        let ranges: [String: LibraryFilter.SavedRange]
+        let result: LibraryFacets
+        var testDescription: String { name }
+    }
+
     static func vectors<T: Decodable>(_ name: String) throws -> [T] {
         try JSONDecoder().decode(
             [T].self, from: Data(contentsOf: ContractFixtures.directory.appending(path: "vectors/\(name)")))
@@ -61,6 +86,15 @@ import Testing
         let ba = try Self.model.merge(vector.b, vector.a)
         #expect(ab.item == ba.item)
         #expect(ab.replacesBody == ba.replacesBody)
+    }
+
+    @Test(arguments: try vectors("filter.json") as [FilterVector])
+    func filtersLikeTheTypeScriptModel(vector: FilterVector) throws {
+        let result = try Self.model.filter(vector.items.map(\.item), by: vector.filter, ranges: vector.ranges)
+        #expect(result == vector.result)
+        for site in result.sites {
+            #expect(try vector.items.contains { try Self.model.site(of: $0.item) == site.value })
+        }
     }
 
     @Test func rejectsNonHTTPURLsWithATypedError() {

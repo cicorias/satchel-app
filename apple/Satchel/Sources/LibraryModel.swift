@@ -5,42 +5,23 @@ import SatchelKit
 /// (FR-8), and where sync stands. The lists update when sync or either extension writes to the shared store.
 @MainActor @Observable
 final class LibraryModel {
-    enum KindFilter: String, CaseIterable, Identifiable {
-        case all, pages, links
-        var id: Self { self }
-        var kind: ItemKind? {
-            switch self {
-            case .all: nil
-            case .pages: .page
-            case .links: .link
-            }
-        }
-        var title: String {
-            switch self {
-            case .all: "All"
-            case .pages: "Pages"
-            case .links: "Links"
-            }
-        }
-    }
-
-    /// What the list shows; changing it restarts the items observation.
+    /// What the list shows; changing it restarts the items observation. It lasts as long as the library is on screen,
+    /// so it survives opening an item but not a relaunch.
     struct Query: Hashable {
         var text = ""
-        var kind = KindFilter.all
-        var tag: String?
+        var selection = LibrarySelection()
 
-        var isFiltered: Bool { kind != .all || tag != nil }
-
-        var filter: ItemFilter {
-            let searching = !text.trimmingCharacters(in: .whitespaces).isEmpty
-            return ItemFilter(kind: kind.kind, tag: tag, order: searching ? .relevance : .recentlyCreated)
-        }
+        var isSearching: Bool { !text.trimmingCharacters(in: .whitespaces).isEmpty }
+        var isNarrowed: Bool { isSearching || !selection.isEmpty }
     }
 
+    /// The items matching both the text and the selection.
     private(set) var items: [Item] = []
+    /// What each further tag or facet would leave (`filterLibrary` in `packages/model`).
+    private(set) var facets = LibraryFacets.empty
+    /// How many items match the text alone.
+    private(set) var foundCount = 0
     private(set) var unsent: [String: OutboxState] = [:]
-    private(set) var tags: [String] = []
     private(set) var syncStatus = SyncStatus.starting
     private(set) var error: String?
     var query = Query()
@@ -88,7 +69,7 @@ final class LibraryModel {
         }
     }
 
-    /// Outbox state, tags, and sync status, for as long as the library is on screen.
+    /// Outbox state and sync status, for as long as the library is on screen.
     func observe() async {
         guard let store = services.store else { return }
         #if DEBUG
@@ -100,20 +81,49 @@ final class LibraryModel {
             }
         #endif
         async let outbox: Void = observeOutbox(store)
-        async let tags: Void = observeTags(store)
         async let status: Void = observeSync()
-        _ = await (outbox, tags, status)
+        _ = await (outbox, status)
     }
 
-    /// The items for the current query; restarted by the view whenever `query` changes.
+    /// The items for the current query; restarted by the view whenever `query` changes. The store does the text search,
+    /// then the shared rules narrow what it found.
     func observeItems() async {
-        guard let store = services.store else { return }
+        guard let store = services.store, let model = services.model else { return }
+        let query = self.query
+        let search = ItemFilter(order: query.isSearching ? .relevance : .recentlyCreated)
         do {
-            for try await items in store.observeItems(matching: query.text, filter: query.filter) { self.items = items }
+            for try await found in store.observeItems(matching: query.text, filter: search) {
+                let facets = try await Self.facets(of: found, selection: query.selection, model: model)
+                // A newer query may have taken over while this one was filtering.
+                try Task.checkCancellation()
+                let matching = Set(facets.ids)
+                items = found.filter { matching.contains($0.id) }
+                foundCount = found.count
+                self.facets = facets
+            }
         } catch is CancellationError {
         } catch {
             self.error = "\(error)"
         }
+    }
+
+    @concurrent
+    private nonisolated static func facets(
+        of items: [Item], selection: LibrarySelection, model: SatchelModel
+    ) async throws -> LibraryFacets {
+        let now = Date.now
+        return try model.filter(items, by: selection.filter(now: now), ranges: selection.ranges(now: now))
+    }
+
+    /// Narrows the library to a tag as well, from a row or the detail view.
+    func filter(tag: String) {
+        query.selection.add(tag: tag)
+    }
+
+    /// Narrows the library to an item's site, from a row or the detail view.
+    func filter(siteOf item: Item) {
+        guard let site = try? services.model?.site(of: item) else { return }
+        query.selection.site = site
     }
 
     /// Deletes locally and queues the delete; sync sends it.
@@ -167,14 +177,6 @@ final class LibraryModel {
         #endif
         do {
             for try await unsent in store.observeUnsentOutbox() { self.unsent = unsent }
-        } catch {
-            self.error = "\(error)"
-        }
-    }
-
-    private func observeTags(_ store: Store) async {
-        do {
-            for try await tags in store.observeTags() { self.tags = tags }
         } catch {
             self.error = "\(error)"
         }

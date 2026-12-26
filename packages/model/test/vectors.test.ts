@@ -4,7 +4,15 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { type Item, itemIdFor, mergeItems, normalizedUrlFor } from '../src/index.ts';
+import {
+  type FilterEntry,
+  filterLibrary,
+  type Item,
+  itemIdFor,
+  type LibraryFilter,
+  mergeItems,
+  normalizedUrlFor,
+} from '../src/index.ts';
 
 const dir = new URL('../../../fixtures/model/', import.meta.url);
 const UPDATE = process.env.UPDATE_VECTORS === '1';
@@ -77,5 +85,36 @@ test('merge vectors', () => {
   check(
     'merge.json',
     pairs.map(([name, a, b]) => ({ name, a, b, result: mergeItems(a, b) })),
+  );
+});
+
+test('library filter vectors', () => {
+  const entry = (
+    id: string,
+    kind: Item['kind'],
+    normalizedUrl: string,
+    tags: string[],
+    createdAt: string,
+  ): FilterEntry => ({ id, kind, normalizedUrl, tags, createdAt });
+  const items = [
+    entry('u_a', 'page', 'https://example.com/a', ['swift', 'ios'], '2026-10-20T10:00:00.000Z'),
+    entry('u_b', 'link', 'https://example.com/b', ['swift', 'naïve café'], '2026-10-01T00:00:00Z'),
+    entry('u_c', 'page', 'https://docs.example.com/c', ['swift', 'ios', 'sync'], '2026-09-30T23:59:59.999Z'),
+    entry('u_d', 'link', 'https://例え.example/d', [], '2026-10-05T08:00:00+09:00'),
+  ];
+  const ranges = { month: { from: '2026-10-01T00:00:00Z', before: '2026-11-01T00:00:00Z' }, any: {} };
+  const filters: [string, LibraryFilter][] = [
+    ['everything', {}],
+    ['one tag', { tags: ['swift'] }],
+    ['two tags', { tags: ['swift', 'IOS'] }],
+    ['tag with spaces and accents', { tags: ['naïve café'] }],
+    ['kind and site', { kind: 'link', site: 'example.com' }],
+    ['untagged', { untagged: true }],
+    ['tag and dates', { tags: ['swift'], saved: ranges.month }],
+    ['no matches', { tags: ['ios'], kind: 'link' }],
+  ];
+  check(
+    'filter.json',
+    filters.map(([name, filter]) => ({ name, items, filter, ranges, result: filterLibrary(items, filter, ranges) })),
   );
 });

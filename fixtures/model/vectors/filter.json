@@ -1,0 +1,687 @@
+[
+  {
+    "name": "everything",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {},
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [
+        "u_a",
+        "u_b",
+        "u_c",
+        "u_d"
+      ],
+      "tags": [
+        {
+          "value": "swift",
+          "count": 3
+        },
+        {
+          "value": "ios",
+          "count": 2
+        },
+        {
+          "value": "naïve café",
+          "count": 1
+        },
+        {
+          "value": "sync",
+          "count": 1
+        }
+      ],
+      "kinds": {
+        "link": 2,
+        "page": 2
+      },
+      "sites": [
+        {
+          "value": "example.com",
+          "count": 2
+        },
+        {
+          "value": "docs.example.com",
+          "count": 1
+        },
+        {
+          "value": "例え.example",
+          "count": 1
+        }
+      ],
+      "untagged": 1,
+      "saved": {
+        "month": 3,
+        "any": 4
+      }
+    }
+  },
+  {
+    "name": "one tag",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {
+      "tags": [
+        "swift"
+      ]
+    },
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [
+        "u_a",
+        "u_b",
+        "u_c"
+      ],
+      "tags": [
+        {
+          "value": "ios",
+          "count": 2
+        },
+        {
+          "value": "naïve café",
+          "count": 1
+        },
+        {
+          "value": "sync",
+          "count": 1
+        }
+      ],
+      "kinds": {
+        "link": 1,
+        "page": 2
+      },
+      "sites": [
+        {
+          "value": "example.com",
+          "count": 2
+        },
+        {
+          "value": "docs.example.com",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "saved": {
+        "month": 2,
+        "any": 3
+      }
+    }
+  },
+  {
+    "name": "two tags",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {
+      "tags": [
+        "swift",
+        "IOS"
+      ]
+    },
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [
+        "u_a",
+        "u_c"
+      ],
+      "tags": [
+        {
+          "value": "sync",
+          "count": 1
+        }
+      ],
+      "kinds": {
+        "link": 0,
+        "page": 2
+      },
+      "sites": [
+        {
+          "value": "docs.example.com",
+          "count": 1
+        },
+        {
+          "value": "example.com",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "saved": {
+        "month": 1,
+        "any": 2
+      }
+    }
+  },
+  {
+    "name": "tag with spaces and accents",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {
+      "tags": [
+        "naïve café"
+      ]
+    },
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [
+        "u_b"
+      ],
+      "tags": [
+        {
+          "value": "swift",
+          "count": 1
+        }
+      ],
+      "kinds": {
+        "link": 1,
+        "page": 0
+      },
+      "sites": [
+        {
+          "value": "example.com",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "saved": {
+        "month": 1,
+        "any": 1
+      }
+    }
+  },
+  {
+    "name": "kind and site",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {
+      "kind": "link",
+      "site": "example.com"
+    },
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [
+        "u_b"
+      ],
+      "tags": [
+        {
+          "value": "naïve café",
+          "count": 1
+        },
+        {
+          "value": "swift",
+          "count": 1
+        }
+      ],
+      "kinds": {
+        "link": 1,
+        "page": 1
+      },
+      "sites": [
+        {
+          "value": "example.com",
+          "count": 1
+        },
+        {
+          "value": "例え.example",
+          "count": 1
+        }
+      ],
+      "untagged": 0,
+      "saved": {
+        "month": 1,
+        "any": 1
+      }
+    }
+  },
+  {
+    "name": "untagged",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {
+      "untagged": true
+    },
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [
+        "u_d"
+      ],
+      "tags": [],
+      "kinds": {
+        "link": 1,
+        "page": 0
+      },
+      "sites": [
+        {
+          "value": "例え.example",
+          "count": 1
+        }
+      ],
+      "untagged": 1,
+      "saved": {
+        "month": 1,
+        "any": 1
+      }
+    }
+  },
+  {
+    "name": "tag and dates",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {
+      "tags": [
+        "swift"
+      ],
+      "saved": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      }
+    },
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [
+        "u_a",
+        "u_b"
+      ],
+      "tags": [
+        {
+          "value": "ios",
+          "count": 1
+        },
+        {
+          "value": "naïve café",
+          "count": 1
+        }
+      ],
+      "kinds": {
+        "link": 1,
+        "page": 1
+      },
+      "sites": [
+        {
+          "value": "example.com",
+          "count": 2
+        }
+      ],
+      "untagged": 0,
+      "saved": {
+        "month": 2,
+        "any": 3
+      }
+    }
+  },
+  {
+    "name": "no matches",
+    "items": [
+      {
+        "id": "u_a",
+        "kind": "page",
+        "normalizedUrl": "https://example.com/a",
+        "tags": [
+          "swift",
+          "ios"
+        ],
+        "createdAt": "2026-10-20T10:00:00.000Z"
+      },
+      {
+        "id": "u_b",
+        "kind": "link",
+        "normalizedUrl": "https://example.com/b",
+        "tags": [
+          "swift",
+          "naïve café"
+        ],
+        "createdAt": "2026-10-01T00:00:00Z"
+      },
+      {
+        "id": "u_c",
+        "kind": "page",
+        "normalizedUrl": "https://docs.example.com/c",
+        "tags": [
+          "swift",
+          "ios",
+          "sync"
+        ],
+        "createdAt": "2026-09-30T23:59:59.999Z"
+      },
+      {
+        "id": "u_d",
+        "kind": "link",
+        "normalizedUrl": "https://例え.example/d",
+        "tags": [],
+        "createdAt": "2026-10-05T08:00:00+09:00"
+      }
+    ],
+    "filter": {
+      "tags": [
+        "ios"
+      ],
+      "kind": "link"
+    },
+    "ranges": {
+      "month": {
+        "from": "2026-10-01T00:00:00Z",
+        "before": "2026-11-01T00:00:00Z"
+      },
+      "any": {}
+    },
+    "result": {
+      "ids": [],
+      "tags": [],
+      "kinds": {
+        "link": 0,
+        "page": 2
+      },
+      "sites": [],
+      "untagged": 0,
+      "saved": {
+        "month": 0,
+        "any": 0
+      }
+    }
+  }
+]
