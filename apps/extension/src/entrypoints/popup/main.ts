@@ -3,7 +3,14 @@
 
 import type { CapturedItem } from '@satchel/capture';
 import app from '../../../../../config/app.config.json' with { type: 'json' };
-import { activeTab, type CaptureMode, captureTab, type ExistingPage, platform } from '../../platform/index.ts';
+import {
+  activeTab,
+  type CaptureMode,
+  captureTab,
+  type ExistingPage,
+  openLibrary,
+  platform,
+} from '../../platform/index.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = $<HTMLFormElement>('save-form');
@@ -110,6 +117,13 @@ savePage.addEventListener('click', () => void save('page'));
 $<HTMLButtonElement>('replace').addEventListener('click', () => void answerReplace('replace'));
 $<HTMLButtonElement>('keep').addEventListener('click', () => void answerReplace('keep'));
 tagsInput.addEventListener('input', suggestTags);
+
+const libraryLink = $<HTMLButtonElement>('open-library');
+libraryLink.hidden = platform.library === null;
+libraryLink.addEventListener('click', async () => {
+  await openLibrary();
+  window.close();
+});
 
 void platform.warmUp();
 const tab = await activeTab();

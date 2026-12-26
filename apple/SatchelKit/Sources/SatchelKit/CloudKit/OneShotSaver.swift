@@ -2,7 +2,7 @@ import CloudKit
 import Foundation
 import Synchronization
 
-/// Saves or deletes one item in CloudKit from an extension (spec §9.2.2–9.2.3).
+/// Saves, edits, or deletes one item in CloudKit from an extension (spec §9.2.2–9.2.3).
 ///
 /// The caller writes the outbox row first, then calls this and marks the row from the result: `sent` on success,
 /// otherwise left for the host app, whose CKSyncEngine drains the outbox. This type never runs CKSyncEngine, so an
@@ -55,6 +55,31 @@ public struct OneShotSaver: Sendable {
         // A timed-out save may still be uploading the asset, so its file is left for the next sweep.
         if result != .failure(.timedOut) { mapper.removeAssetFile(of: record) }
         return result
+    }
+
+    /// Edits the server's own copy of an item: fetches the record without its body, applies `change`, and writes back
+    /// only the fields an edit can touch. Another device's newer changes to the rest are kept, and so is what it
+    /// added, since `change` runs on the server's values. Returns `false` when there's no record to edit, so the
+    /// caller can save the whole item instead.
+    public func edit(id: String, _ change: @escaping @Sendable (Item) throws -> Item) async
+        -> Result<Bool, OneShotFailure>
+    {
+        let recordID = mapper.recordID(forItemID: id)
+        return await withDeadline(timeout) { [database, mapper] () async -> Result<Bool, OneShotFailure> in
+            do {
+                let record = try await database.fetchRecord(withID: recordID, keys: ItemRecordMapper.metadataFieldNames)
+                try mapper.setEditableFields(of: try change(try mapper.item(from: record)), on: record)
+                _ = try await database.saveRecord(record, savePolicy: .changedKeys)
+                return .success(true)
+            } catch let error as ItemRecordMappingError {
+                return .failure(.invalidItem(String(describing: error)))
+            } catch {
+                switch OneShotFailure.code(of: error) {
+                case .unknownItem?, .zoneNotFound?: return .success(false)
+                default: return .failure(OneShotFailure(error))
+                }
+            }
+        }
     }
 
     /// Deletes the record for item `id`. A record or zone that's already gone counts as success.

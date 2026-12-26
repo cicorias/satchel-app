@@ -11,8 +11,9 @@ const chromium: PlatformAdapter = {
   save: async () => ({ status: 'error', message: 'Saving from Chrome and Edge arrives in Phase 2.' }),
   tags: async () => [],
   status: async () => ({ saved: false }),
+  library: null,
 };
 
 export const platform: PlatformAdapter = import.meta.env.SAFARI ? safari : chromium;
-export { activeTab, type CaptureMode, captureTab } from './tab.ts';
-export type { ExistingPage, PlatformAdapter, SaveResult } from './types.ts';
+export { activeTab, type CaptureMode, captureTab, openLibrary } from './tab.ts';
+export type { ExistingPage, LibraryAccess, PlatformAdapter, SaveResult, UnsentState } from './types.ts';

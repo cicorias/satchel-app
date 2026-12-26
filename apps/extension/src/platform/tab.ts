@@ -30,6 +30,11 @@ export async function activeTab(): Promise<ActiveTab | undefined> {
   return { id: tab.id, ...(tab.title && { title: tab.title }), ...(tab.url && { url: tab.url }) };
 }
 
+/** Opens the library page in a new tab. */
+export async function openLibrary(): Promise<void> {
+  await browser.tabs.create({ url: browser.runtime.getURL('/library.html') });
+}
+
 /** Runs inside the page, so it may only use its arguments and the page's globals. */
 async function runCapture(mode: CaptureMode, extras: CaptureExtras): Promise<CaptureOutcome> {
   const api = (globalThis as unknown as { SatchelCapture?: typeof Capture }).SatchelCapture;

@@ -9,6 +9,8 @@ public protocol CloudDatabase: Sendable {
     /// Saves one record and returns the server's copy.
     func saveRecord(_ record: CKRecord, savePolicy: CKModifyRecordsOperation.RecordSavePolicy) async throws -> CKRecord
     func deleteRecord(withID id: CKRecord.ID) async throws
+    /// Fetches one record with only the fields in `keys`.
+    func fetchRecord(withID id: CKRecord.ID, keys: [CKRecord.FieldKey]) async throws -> CKRecord
 }
 
 /// `CloudDatabase` over a real `CKDatabase`, normally the private database of the app's container.
@@ -45,6 +47,12 @@ public struct CloudKitDatabase: CloudDatabase {
         let (_, deleted) = try await configured { try await $0.modifyRecords(saving: [], deleting: [id]) }
         guard let result = deleted[id] else { throw CKError(.internalError) }
         try result.get()
+    }
+
+    public func fetchRecord(withID id: CKRecord.ID, keys: [CKRecord.FieldKey]) async throws -> CKRecord {
+        let fetched = try await configured { try await $0.records(for: [id], desiredKeys: keys) }
+        guard let result = fetched[id] else { throw CKError(.internalError) }
+        return try result.get()
     }
 
     /// Runs `body` with user-initiated priority: the user is waiting on a share sheet or popup.

@@ -2,9 +2,10 @@ import Foundation
 import JavaScriptCore
 import Synchronization
 
-/// URL normalization, item IDs, merge rules, library filters, and Markdown export, computed by `@satchel/model` itself
-/// running in JavaScriptCore (ADR-0020), so every client agrees on identity and merges. Load `model.jsc.iife.js`
-/// (staged in `apple/Staged/web/`), not the browser bundle: bare JavaScriptCore has no `URL` or `TextEncoder`.
+/// URL normalization, item IDs, merge rules, library filters, edits, and Markdown export, computed by
+/// `@satchel/model` itself running in JavaScriptCore (ADR-0020), so every client agrees on identity and merges. Load
+/// `model.jsc.iife.js` (staged in `apple/Staged/web/`), not the browser bundle: bare JavaScriptCore has no `URL` or
+/// `TextEncoder`.
 ///
 /// The context is created on first use and reused. Calls are serialized; each takes well under a millisecond once
 /// the context exists, except `filter`, whose time grows with the library, so call that one off the main actor.
@@ -69,6 +70,29 @@ public final class SatchelModel: Sendable {
             throw .script("could not encode the item: \(error)")
         }
         return try call("__markdownFileJSON", json)
+    }
+
+    /// The item with `edit` applied, updated at `now` (`ItemSaver.timestamp`). Returns the item unchanged if the edit
+    /// changes nothing, and throws for a blank title.
+    public func apply(_ edit: ItemEdit, to item: Item, at now: String) throws(SatchelModelError) -> Item {
+        struct Input: Encodable {
+            let item: Item
+            let edit: ItemEdit
+            let now: String
+        }
+        let json: String
+        do {
+            json = String(
+                decoding: try JSONEncoder().encode(Input(item: item, edit: edit, now: now)), as: UTF8.self)
+        } catch {
+            throw .script("could not encode the edit: \(error)")
+        }
+        let result: String = try call("__editJSON", json)
+        do {
+            return try JSONDecoder().decode(Item.self, from: Data(result.utf8))
+        } catch {
+            throw .script("could not decode the edited item: \(error)")
+        }
     }
 
     /// The site an item is filtered by, as in `LibraryFilter.site`: its normalized URL's host.
@@ -146,6 +170,10 @@ public final class SatchelModel: Sendable {
             SatchelModel.__filterJSON = function (json) {
               var input = JSON.parse(json);
               return JSON.stringify(SatchelModel.filterLibrary(input.items, input.filter, input.ranges));
+            };
+            SatchelModel.__editJSON = function (json) {
+              var input = JSON.parse(json);
+              return JSON.stringify(SatchelModel.applyEdit(input.item, input.edit, input.now));
             };
             SatchelModel.__markdownFileJSON = function (json) {
               var input = JSON.parse(json);

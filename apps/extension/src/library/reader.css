@@ -1,0 +1,96 @@
+/* A saved page's text, inside its own shadow root, so neither its classes nor the library's styles reach the other. */
+:host {
+  display: block;
+  font:
+    17px / 1.6 ui-serif,
+    "New York",
+    Georgia,
+    serif;
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+  margin: 1.6em 0 0.5em;
+}
+h1 {
+  font-size: 1.5em;
+}
+h2 {
+  font-size: 1.3em;
+}
+h3,
+h4 {
+  font-size: 1.1em;
+}
+#content > :first-child {
+  margin-top: 0;
+}
+a {
+  color: var(--accent);
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+pre {
+  background: var(--code);
+  padding: 12px 14px;
+  border-radius: 6px;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.82em;
+}
+:not(pre) > code {
+  background: var(--code);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+blockquote,
+.callout {
+  margin: 1.2em 0;
+  padding-left: 16px;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+}
+.callout {
+  border-left-color: var(--accent);
+}
+.callout-title {
+  font-weight: 600;
+}
+table {
+  display: block;
+  border-collapse: collapse;
+  overflow-x: auto;
+  font-size: 0.9em;
+}
+th,
+td {
+  border: 1px solid var(--rule);
+  padding: 5px 10px;
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 2em 0;
+}
+.image-blocked,
+.image-missing {
+  display: inline-block;
+  padding: 8px 12px;
+  border: 1px dashed var(--rule);
+  border-radius: 6px;
+  color: var(--muted);
+  font:
+    13px system-ui,
+    sans-serif;
+}
+.image-blocked::before {
+  content: "Image not loaded: ";
+}

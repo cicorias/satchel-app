@@ -83,6 +83,14 @@ textarea {
   color: inherit;
   font: inherit;
 }
+button.link {
+  flex: none;
+  padding: 2px 0;
+  border: 0;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+}
 button:disabled {
   opacity: 0.5;
 }

@@ -35,10 +35,19 @@ importers:
       '@satchel/model':
         specifier: workspace:*
         version: link:../../packages/model
+      '@satchel/render':
+        specifier: workspace:*
+        version: link:../../packages/render
       '@satchel/storage':
         specifier: workspace:*
         version: link:../../packages/storage
     devDependencies:
+      '@types/jsdom':
+        specifier: 30.0.0
+        version: 30.0.0
+      jsdom:
+        specifier: 30.1.3
+        version: 30.1.3(@noble/hashes@2.4.0)
       wxt:
         specifier: 0.21.4
         version: 0.21.4(esbuild@0.28.2)(rolldown@1.2.14)(rollup@4.64.12)(typescript@7.0.2)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
