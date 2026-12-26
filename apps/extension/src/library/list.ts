@@ -37,18 +37,27 @@ export class List {
     root.addEventListener('keydown', (event) => this.move(event));
   }
 
-  render(items: Item[], unsent: Record<ItemId, UnsentState>, open: ItemId | undefined, selection: Selection): void {
+  /** `keepPlace` holds the scroll position though the list differs: something changed elsewhere, not the question. */
+  render(
+    items: Item[],
+    unsent: Record<ItemId, UnsentState>,
+    open: ItemId | undefined,
+    selection: Selection,
+    keepPlace: boolean,
+  ): void {
     const focused = this.root.contains(document.activeElement)
       ? document.activeElement?.closest('li')?.dataset.id
       : undefined;
     // Keep as many rows as were showing when only an item changed.
     const sameList = items.length === this.items.length && items.every((item, i) => item.id === this.items[i]?.id);
-    const count = sameList ? Math.max(this.shown, BATCH) : BATCH;
+    const stay = sameList || keepPlace;
+    const count = stay ? Math.max(this.shown, BATCH) : BATCH;
+    const { scrollTop } = this.root;
     Object.assign(this, { items, unsent, open, selection, shown: 0 });
     this.scrolled.disconnect();
     this.root.replaceChildren();
-    if (!sameList) this.root.scrollTop = 0;
     this.more(count);
+    this.root.scrollTop = stay ? scrollTop : 0;
     if (focused) this.row(focused)?.querySelector('button')?.focus({ preventScroll: true });
   }
 

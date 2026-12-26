@@ -16,6 +16,7 @@ interface NativeReply {
   kind?: ItemKind;
   items?: Item[];
   unsent?: Record<ItemId, UnsentState>;
+  revision?: string;
   ids?: ItemId[];
   body?: string;
   error?: string;
@@ -41,9 +42,9 @@ async function ask(message: Record<string, unknown>): Promise<NativeReply> {
 }
 
 const library: LibraryAccess = {
-  async load() {
-    const { items = [], unsent = {} } = await ask({ type: 'library' });
-    return { items, unsent };
+  async load(known) {
+    const { items, unsent = {}, revision = '' } = await ask({ type: 'library', ...(known && { revision: known }) });
+    return items && { items, unsent, revision };
   },
   search: async (query) => (await ask({ type: 'search', query })).ids ?? [],
   body: async (id) => (await ask({ type: 'body', id })).body,

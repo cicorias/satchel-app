@@ -204,6 +204,20 @@ test('coming back to the tab shows what changed elsewhere, but keeps unsaved typ
   expect(note.value).toBe('typing');
 });
 
+test('a page left open picks up changes by itself, and a failed look keeps the list', async () => {
+  await start();
+  library.failure = 'Busy';
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(titles()).toHaveLength(4);
+  library.failure = undefined;
+  library.items = [item('new', { title: 'New' }), ...library.items];
+  const load = vi.spyOn(library, 'load');
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(titles()[0]).toBe('New');
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await load.mock.results[1]?.value).toBeUndefined();
+});
+
 test('says why the library can’t be shown', async () => {
   library.failure = 'Satchel’s library couldn’t be opened.';
   await start();

@@ -16,4 +16,11 @@ const chromium: PlatformAdapter = {
 
 export const platform: PlatformAdapter = import.meta.env.SAFARI ? safari : chromium;
 export { activeTab, type CaptureMode, captureTab, openLibrary } from './tab.ts';
-export type { ExistingPage, LibraryAccess, PlatformAdapter, SaveResult, UnsentState } from './types.ts';
+export type {
+  ExistingPage,
+  LibraryAccess,
+  LibrarySnapshot,
+  PlatformAdapter,
+  SaveResult,
+  UnsentState,
+} from './types.ts';

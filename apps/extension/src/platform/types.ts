@@ -16,10 +16,18 @@ export type SaveResult =
 /** Why an item isn't in iCloud yet: its change is waiting, or the last try failed. */
 export type UnsentState = 'pending' | 'failed';
 
+/** Every item, newest first, and the ones not synced yet. `page.images` is left empty. */
+export interface LibrarySnapshot {
+  items: Item[];
+  unsent: Record<ItemId, UnsentState>;
+  /** Names these contents. It changes whenever they do. */
+  revision: string;
+}
+
 /** What the library page needs (spec §9.1.3). Each method throws an `Error` whose message is for the user. */
 export interface LibraryAccess {
-  /** Every item, newest first, and the ones not synced yet. `page.images` is left empty. */
-  load(): Promise<{ items: Item[]; unsent: Record<ItemId, UnsentState> }>;
+  /** The library, or undefined if it's still at the revision the page already has. */
+  load(known?: string): Promise<LibrarySnapshot | undefined>;
   /** The items matching a text search over title, description, site, tags, and body, best first. */
   search(text: string): Promise<ItemId[]>;
   /** A page's Markdown, or undefined for a link or a page whose text isn't on this device. */

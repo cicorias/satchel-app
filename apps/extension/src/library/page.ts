@@ -19,6 +19,8 @@ import {
 import { PERIOD_TITLES, Sidebar } from './sidebar.ts';
 
 const SEARCH_PAUSE = 150;
+/** How often a page in view looks for changes from other devices and the popup. */
+const REFRESH_EVERY = 10_000;
 
 const saves = (count: number) => (count === 1 ? '1 save' : `${count.toLocaleString()} saves`);
 
@@ -27,6 +29,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export class LibraryPage {
   private items: Item[] = [];
   private unsent: Record<ItemId, UnsentState> = {};
+  private revision: string | undefined;
   private query = '';
   private selection: Selection = { tags: [] };
   /** What the text search found, or undefined without a search. */
@@ -113,9 +116,12 @@ export class LibraryPage {
     byId('show-filters').addEventListener('click', () => this.showFilters(document.body.dataset.filters !== 'open'));
     // Saves made elsewhere show up when the tab comes back; typing is kept when it goes away.
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') void this.reload();
+      if (document.visibilityState === 'visible') void this.refresh();
       else this.detail.flush();
     });
+    setInterval(() => {
+      if (document.visibilityState === 'visible') void this.refresh();
+    }, REFRESH_EVERY);
     window.addEventListener('pagehide', () => this.detail.flush());
   }
 
@@ -126,16 +132,28 @@ export class LibraryPage {
   // MARK: Loading and searching
 
   private async reload(): Promise<void> {
-    if (!this.access) return;
     try {
-      const { items, unsent } = await this.access.load();
-      this.items = items;
-      this.unsent = unsent;
-      this.problem = undefined;
+      await this.load();
     } catch (error) {
       this.problem = messageOf(error);
+      await this.runSearch();
     }
-    await this.runSearch();
+  }
+
+  /** Shows what changed since the last load. If that fails, what's on screen stays, and the next try catches up. */
+  private async refresh(): Promise<void> {
+    await this.editing;
+    await this.load(this.revision).catch(() => undefined);
+  }
+
+  private async load(known?: string): Promise<void> {
+    const library = await this.access?.load(known);
+    if (!library) return;
+    this.items = library.items;
+    this.unsent = library.unsent;
+    this.revision = library.revision;
+    this.problem = undefined;
+    await this.runSearch(known !== undefined);
     const openId = this.detail.openId;
     if (openId === undefined || this.problem !== undefined) return;
     const open = this.item(openId);
@@ -143,7 +161,7 @@ export class LibraryPage {
     else this.detail.showEmpty('This save was deleted on another device.');
   }
 
-  private async runSearch(): Promise<void> {
+  private async runSearch(keepPlace = false): Promise<void> {
     const search = ++this.searches;
     const text = this.query.trim();
     let found: ItemId[] | undefined;
@@ -156,7 +174,7 @@ export class LibraryPage {
     }
     if (search !== this.searches) return;
     this.found = found;
-    this.render();
+    this.render(keepPlace);
   }
 
   private select(selection: Selection): void {
@@ -246,12 +264,12 @@ export class LibraryPage {
 
   // MARK: Showing
 
-  private render(): void {
+  private render(keepPlace = false): void {
     const view = viewOf(this.items, this.found, this.selection, this.now(), this.locale);
     this.view = view;
     const failed = this.problem !== undefined;
     this.sidebar.render(view, this.selection, dayString(this.now()));
-    this.list.render(failed ? [] : view.items, this.unsent, this.detail.openId, this.selection);
+    this.list.render(failed ? [] : view.items, this.unsent, this.detail.openId, this.selection, keepPlace);
     this.showActive();
     byId('count').textContent = failed || view.items.length === 0 ? '' : saves(view.items.length);
     const placeholder = byId('placeholder');

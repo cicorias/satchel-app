@@ -11,7 +11,7 @@ extension SyncStatus {
         case .upToDate:
             ("Your library syncs with iCloud.", "checkmark.icloud")
         case .noAccount:
-            ("Sign in to iCloud to sync. Saves are kept on this iPhone until then.", "icloud.slash")
+            ("Sign in to iCloud to sync. Saves are kept on this \(Self.device) until then.", "icloud.slash")
         case .temporarilyUnavailable:
             ("iCloud isn't available right now. Saves will sync later.", "icloud.slash")
         case .otherAccount:
@@ -22,6 +22,14 @@ extension SyncStatus {
         case .failed(let reason):
             ("Sync stopped: \(reason)", "exclamationmark.icloud")
         }
+    }
+
+    private static var device: String {
+        #if os(macOS)
+            "Mac"
+        #else
+            "iPhone"
+        #endif
     }
 
     /// Sync is working, or about to be.

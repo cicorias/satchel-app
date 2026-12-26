@@ -1,11 +1,13 @@
 # XcodeGen definition (ADR-0008). Generate with `mise run apple:project`; the .xcodeproj is not committed.
 # All identifiers come from Config/Generated.xcconfig, which scripts/setup/gen-config.mjs derives
-# from config/app.config.json. iPhone only for now (ADR-0011); iPad/macOS get added here later.
+# from config/app.config.json. Satchel is the iPhone app; SatchelMac is the small Mac app that carries the Safari
+# extension (ADR-0022).
 name: Satchel
 options:
   bundleIdPrefix: com.cedarlogic
   deploymentTarget:
     iOS: "26.0"
+    macOS: "26.0"
   createIntermediateGroups: true
   groupSortPosition: top
   generateEmptyDirectories: true
@@ -32,6 +34,13 @@ settingGroups:
     base:
       TARGETED_DEVICE_FAMILY: "1"
 
+  # The project level is iOS, so the Mac targets say what they are.
+  mac:
+    base:
+      SDKROOT: macosx
+      SUPPORTED_PLATFORMS: macosx
+      ENABLE_HARDENED_RUNTIME: YES
+
 packages:
   SatchelKit:
     path: SatchelKit
@@ -42,6 +51,9 @@ aggregateTargets:
       - name: Build web assets (capture/render IIFEs, Safari extension)
         script: '"$SRCROOT/../scripts/build/xcode-web-phase.sh"'
         basedOnDependencyAnalysis: false
+    settings:
+      # Both apps depend on it.
+      SUPPORTED_PLATFORMS: "iphoneos iphonesimulator macosx"
 
 targets:
   Satchel:
@@ -195,6 +207,98 @@ targets:
         com.apple.security.application-groups: [$(SATCHEL_APP_GROUP)]
         keychain-access-groups: [$(AppIdentifierPrefix)$(SATCHEL_KEYCHAIN_GROUP_SUFFIX)]
 
+  # The Mac app (ADR-0022): it carries the Safari extension, syncs the library, and helps turn the extension on. The
+  # library itself is the extension's page in Safari. Same bundle IDs as on iPhone, for one App Store listing.
+  SatchelMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: SatchelMac
+      - path: Satchel/Sources/SyncStatusText.swift
+      - path: Satchel/Resources
+      # The JavaScriptCore model (ADR-0020), staged by the WebAssets target.
+      - path: Staged/web/model.jsc.iife.js
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: WebAssets
+      - target: SatchelSafariMac
+      - package: SatchelKit
+    settings:
+      groups: [mac]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SATCHEL_BUNDLE_ID)
+        PRODUCT_NAME: Satchel
+        PRODUCT_MODULE_NAME: SatchelMac
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: SatchelMac/Info.plist
+      properties:
+        CFBundleDisplayName: $(SATCHEL_APP_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        ITSAppUsesNonExemptEncryption: false
+        SatchelSiteURL: https://$(SATCHEL_SITE)/
+        SatchelSafariExtensionID: $(SATCHEL_SAFARI_BUNDLE_ID)
+        SatchelAppGroup: $(SATCHEL_APP_GROUP)
+        SatchelICloudContainer: $(SATCHEL_ICLOUD_CONTAINER)
+        SatchelCloudKitZone: $(SATCHEL_CLOUDKIT_ZONE)
+    entitlements:
+      path: SatchelMac/SatchelMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.developer.aps-environment: development
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [$(SATCHEL_ICLOUD_CONTAINER)]
+        com.apple.security.application-groups: [$(SATCHEL_APP_GROUP)]
+
+  # The same handler and web build as SatchelSafari, for the Mac.
+  SatchelSafariMac:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: SatchelSafari
+      - path: Staged/web/model.jsc.iife.js
+        buildPhase: resources
+        optional: true
+    postBuildScripts:
+      - name: Copy Safari web extension resources
+        script: '"$SRCROOT/../scripts/build/xcode-copy-safari-resources.sh"'
+        basedOnDependencyAnalysis: false
+    dependencies:
+      - target: WebAssets
+      - package: SatchelKit
+    settings:
+      groups: [mac]
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SATCHEL_SAFARI_BUNDLE_ID)
+        PRODUCT_NAME: SatchelSafari
+    info:
+      path: SatchelSafariMac/Info.plist
+      properties:
+        CFBundleDisplayName: $(SATCHEL_APP_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        SatchelAppGroup: $(SATCHEL_APP_GROUP)
+        SatchelICloudContainer: $(SATCHEL_ICLOUD_CONTAINER)
+        SatchelCloudKitZone: $(SATCHEL_CLOUDKIT_ZONE)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
+    entitlements:
+      path: SatchelSafariMac/SatchelSafariMac.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-identifiers: [$(SATCHEL_ICLOUD_CONTAINER)]
+        com.apple.security.application-groups: [$(SATCHEL_APP_GROUP)]
+
   # UI tests that drive Settings and Safari (ADR-0005 addendum). Not part of the app bundle.
   SatchelUITests:
     type: bundle.ui-testing
@@ -221,5 +325,13 @@ schemes:
       config: Debug
       targets:
         - SatchelUITests
+    archive:
+      config: Release
+  SatchelMac:
+    build:
+      targets:
+        SatchelMac: all
+    run:
+      config: Debug
     archive:
       config: Release

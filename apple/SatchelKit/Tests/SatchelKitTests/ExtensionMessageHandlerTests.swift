@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import Synchronization
 import Testing
 
 @testable import SatchelKit
@@ -156,6 +157,27 @@ import Testing
         #expect(await handler.reply(to: .init(type: "search", query: "tokens")).ids == [page.id])
         #expect(await handler.reply(to: .init(type: "body", id: page.id)).body == "# A\n\nTokens\n")
         #expect(await handler.reply(to: .init(type: "body", id: link.id)) == Reply(ok: true))
+    }
+
+    @Test func sendsTheLibraryAgainOnlyWhenItChanged() async throws {
+        let link = try item("https://example.com/a")
+        _ = await save(link)
+        let revision = try #require(await handler.reply(to: .init(type: "library")).revision)
+        let same = await handler.reply(to: .init(type: "library", revision: revision))
+        #expect(same == Reply(ok: true, revision: revision))
+        _ = await handler.reply(to: .init(type: "edit", id: link.id, edit: .init(note: "Read")))
+        let changed = await handler.reply(to: .init(type: "library", revision: revision))
+        #expect(changed.items?.first?.note == "Read")
+        #expect(changed.revision != revision)
+    }
+
+    /// Looking for changes, as an open page does every few seconds, isn't opening the library.
+    @Test func reportsALibraryPageOpening() async throws {
+        let opened = Mutex(0)
+        let handler = ExtensionMessageHandler(saver: fixture.saver, libraryOpened: { opened.withLock { $0 += 1 } })
+        let first = await handler.reply(to: .init(type: "library"))
+        _ = await handler.reply(to: .init(type: "library", revision: first.revision))
+        #expect(opened.withLock { $0 } == 1)
     }
 
     @Test func editsFromJSON() async throws {

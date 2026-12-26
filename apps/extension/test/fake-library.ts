@@ -37,9 +37,10 @@ export class FakeLibrary implements LibraryAccess {
     if (this.failure !== undefined) throw new Error(this.failure);
   }
 
-  async load() {
+  async load(known?: string) {
     await this.ready();
-    return { items: [...this.items], unsent: { ...this.unsent } };
+    const revision = JSON.stringify([this.items, this.unsent]);
+    return revision === known ? undefined : { items: [...this.items], unsent: { ...this.unsent }, revision };
   }
 
   async search(text: string) {
