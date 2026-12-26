@@ -114,7 +114,7 @@ final class LibraryUITests: XCTestCase {
         for y in [18.0, 25, 32] {
             topLeft.withOffset(CGVector(dx: 30, dy: y)).tap()
             let tag = app.buttons["detail-tag-link"]
-            XCTAssertTrue(tag.waitForExistence(timeout: 5), "a tap \(y) pt down the row, on the title, didn't open the item")
+            XCTAssertTrue(tag.waitForExistence(timeout: 5), "a tap on the title, \(y) pt down, didn't open the item")
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(link.waitForExistence(timeout: 5))
         }
