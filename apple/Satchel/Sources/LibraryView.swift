@@ -31,7 +31,6 @@ struct LibraryView: View {
             }
             .safeAreaBar(edge: .top) { FilterBar(model: model) }
             .navigationTitle("Library")
-            .navigationSubtitle(model.query.isNarrowed ? Self.saves(model.items.count) : "")
             // Always at the top, so the filter bar sits right under it.
             .searchable(
                 text: $model.query.text, placement: .navigationBarDrawer(displayMode: .always),
@@ -71,17 +70,23 @@ struct LibraryView: View {
 
     private var list: some View {
         List {
-            ForEach(model.items) { item in
-                NavigationLink(value: item.id) {
-                    ItemRow(
-                        item: item, state: model.unsent[item.id], showsImage: model.loadsRemoteImages,
-                        selection: model.query.selection, onTag: { model.filter(tag: $0) },
-                        onSite: { model.filter(siteOf: item) })
+            Section {
+                ForEach(model.items) { item in
+                    NavigationLink(value: item.id) {
+                        ItemRow(
+                            item: item, state: model.unsent[item.id], showsImage: model.loadsRemoteImages,
+                            selection: model.query.selection, onTag: { model.filter(tag: $0) },
+                            onSite: { model.filter(siteOf: item) })
+                    }
                 }
-            }
-            .onDelete { offsets in
-                let doomed = offsets.map { model.items[$0] }
-                Task { for item in doomed { await model.delete(item) } }
+                .onDelete { offsets in
+                    let doomed = offsets.map { model.items[$0] }
+                    Task { for item in doomed { await model.delete(item) } }
+                }
+            } header: {
+                if model.query.isNarrowed {
+                    Text(Self.saves(model.items.count)).accessibilityIdentifier("match-count")
+                }
             }
             if model.showsSyncNote {
                 Label(model.syncStatus.explanation.text, systemImage: model.syncStatus.explanation.symbol)

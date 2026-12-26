@@ -98,13 +98,14 @@ struct MarkdownWebView: UIViewRepresentable {
             """
     }
 
+    /// `--accent` is the app's AccentColor.
     static let css = """
-        :root { color-scheme: light dark; --muted: #6b6b70; --rule: #d9d9de; --code: #f2f2f5; }
-        @media (prefers-color-scheme: dark) { :root { --muted: #a1a1a8; --rule: #3a3a3f; --code: #1c1c1f; } }
+        :root { color-scheme: light dark; --muted: #6b6b70; --rule: #d9d9de; --code: #f2f2f5; --accent: #2e6b4e; }
+        @media (prefers-color-scheme: dark) { :root { --muted: #a1a1a8; --rule: #3a3a3f; --code: #1c1c1f; --accent: #5fb08a; } }
         body { font: -apple-system-body; margin: 0; padding: 16px 16px 48px; line-height: 1.55; overflow-wrap: break-word; }
         header h1 { font: -apple-system-title1; font-weight: 700; margin: 0 0 6px; }
         header p { color: var(--muted); margin: 0 0 4px; font-size: 0.9em; }
-        header a { text-decoration: none; }
+        header a { color: var(--accent); text-decoration: none; }
         header .tags { margin: 8px 0 4px; }
         header .tags a { display: inline-block; border: 1px solid var(--rule); border-radius: 999px; padding: 3px 12px; margin: 0 6px 6px 0; }
         header .note { font-style: italic; }

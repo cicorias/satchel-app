@@ -13,18 +13,9 @@ struct FilterBar: View {
         if !selection.isEmpty || !model.facets.tags.isEmpty {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 8) {
-                    facetChips
-                    ForEach(selection.tags, id: \.self) { tag in
-                        FilterChip(label: tag, style: .selectedTag) { model.query.selection.remove(tag: tag) }
-                            .accessibilityIdentifier("selected-tag-\(tag)")
-                    }
-                    // A tag just picked is in both lists until the new counts arrive.
-                    ForEach(model.facets.tags.filter { !selection.tags.contains($0.value) }) { tag in
-                        FilterChip(label: tag.value, style: .tag(count: tag.count)) { model.filter(tag: tag.value) }
-                            .accessibilityIdentifier("tag-\(tag.value)")
-                    }
+                    ForEach(chips) { FilterChip(chip: $0) }
                 }
-                .padding(.horizontal)
+                .scenePadding(.horizontal)
             }
             .scrollIndicators(.hidden)
             .scrollPosition($position)
@@ -36,38 +27,65 @@ struct FilterBar: View {
         }
     }
 
-    @ViewBuilder private var facetChips: some View {
+    /// One list, so every chip has its own ID. If a tag kept its ID when selected, the lazy stack would go on showing
+    /// the old chip.
+    private var chips: [Chip] {
+        var chips: [Chip] = []
         if let kind = selection.kind {
-            FilterChip(label: kind.filterTitle, style: .facet) { model.query.selection.kind = nil }
+            chips.append(Chip(id: "facet-kind", label: kind.filterTitle, style: .facet) { select { $0.kind = nil } })
         }
         if let period = selection.period {
-            FilterChip(label: selection.title(of: period), style: .facet) { model.query.selection.period = nil }
+            let title = selection.title(of: period)
+            chips.append(Chip(id: "facet-saved", label: title, style: .facet) { select { $0.period = nil } })
         }
         if let site = selection.site {
-            FilterChip(label: site, style: .facet) { model.query.selection.site = nil }
+            chips.append(Chip(id: "facet-site", label: site, style: .facet) { select { $0.site = nil } })
         }
         if selection.untagged {
-            FilterChip(label: "Untagged", style: .facet) { model.query.selection.untagged = false }
+            chips.append(
+                Chip(id: "facet-untagged", label: "Untagged", style: .facet) { select { $0.untagged = false } })
         }
+        chips += selection.tags.map { tag in
+            Chip(id: "selected-tag-\(tag)", label: tag, style: .selectedTag) { select { $0.remove(tag: tag) } }
+        }
+        // A tag just picked is in both lists until the new counts arrive.
+        chips += model.facets.tags.filter { !selection.tags.contains($0.value) }.map { tag in
+            Chip(id: "tag-\(tag.value)", label: tag.value, style: .tag(count: tag.count)) {
+                select { $0.add(tag: tag.value) }
+            }
+        }
+        return chips
+    }
+
+    private func select(_ change: (inout LibrarySelection) -> Void) {
+        change(&model.query.selection)
     }
 }
 
-/// Tags are round and tinted when selected; facets are squarer and dark, so the two read apart in one bar.
-private struct FilterChip: View {
+private struct Chip: Identifiable {
     enum Style: Equatable {
         case tag(count: Int)
         case selectedTag
         case facet
     }
 
+    /// Also the accessibility identifier.
+    let id: String
     let label: String
     let style: Style
     let action: () -> Void
+}
+
+/// Tags are round and tinted when selected; facets are squarer and dark, so the two read apart in one bar.
+private struct FilterChip: View {
+    let chip: Chip
+
+    private var style: Chip.Style { chip.style }
 
     var body: some View {
-        Button(action: action) {
+        Button(action: chip.action) {
             HStack(spacing: 6) {
-                Text(label).lineLimit(1)
+                Text(chip.label).lineLimit(1)
                 if case .tag(let count) = style {
                     Text(count, format: .number).foregroundStyle(.secondary).monospacedDigit()
                 } else {
@@ -83,10 +101,11 @@ private struct FilterChip: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(chip.label)
         .accessibilityValue(accessibilityValue)
         .accessibilityHint(isSelected ? "Removes this filter" : "Adds this tag to the filter")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier(chip.id)
     }
 
     private var isSelected: Bool {

@@ -50,7 +50,7 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(row(linkTitle, in: app).waitForExistence(timeout: 5))
         XCTAssertFalse(row(pageTitle, in: app).exists, "the Links filter shows pages")
         // The active facet is a chip in the bar; tapping it removes it.
-        app.buttons["Links"].firstMatch.tap()
+        app.buttons["facet-kind"].tap()
         XCTAssertTrue(row(pageTitle, in: app).waitForExistence(timeout: 5), "the Links chip doesn't clear the filter")
     }
 
@@ -66,6 +66,7 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["selected-tag-link"].waitForExistence(timeout: 5))
         XCTAssertTrue(row(pageTitle, in: app).waitForNonExistence(timeout: 5), "two tags don't narrow together")
         XCTAssertTrue(row(linkTitle, in: app).exists)
+        XCTAssertTrue(app.staticTexts["match-count"].exists, "no count of the matches")
         XCTAssertFalse(app.buttons["tag-page"].exists, "the bar offers a tag that would leave nothing")
         attach("two tags", of: app)
 
