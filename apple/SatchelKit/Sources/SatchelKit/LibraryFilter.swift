@@ -31,6 +31,16 @@ public struct LibraryFilter: Codable, Sendable, Hashable {
         self.untagged = untagged
         self.saved = saved
     }
+
+    /// Every field is optional in the JSON, `tags` included.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
+        kind = try c.decodeIfPresent(ItemKind.self, forKey: .kind)
+        site = try c.decodeIfPresent(String.self, forKey: .site)
+        untagged = try c.decodeIfPresent(Bool.self, forKey: .untagged)
+        saved = try c.decodeIfPresent(SavedRange.self, forKey: .saved)
+    }
 }
 
 /// `filterLibrary`'s result: the matching items, and how many items each further choice would leave.
