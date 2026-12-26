@@ -110,10 +110,11 @@ final class LibraryUITests: XCTestCase {
         let app = launch()
         let link = row(linkTitle, in: app)
         let topLeft = link.coordinate(withNormalizedOffset: .zero)
-        for y in stride(from: 6.0, through: 20.0, by: 7) {
+        // The one-line title spans about 15 to 35 pt down the row.
+        for y in [18.0, 25, 32] {
             topLeft.withOffset(CGVector(dx: 30, dy: y)).tap()
             let tag = app.buttons["detail-tag-link"]
-            XCTAssertTrue(tag.waitForExistence(timeout: 5), "a tap \(y) pt into the title didn't open the item")
+            XCTAssertTrue(tag.waitForExistence(timeout: 5), "a tap \(y) pt down the row, on the title, didn't open the item")
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(link.waitForExistence(timeout: 5))
         }

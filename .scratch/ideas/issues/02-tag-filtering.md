@@ -56,3 +56,5 @@ Prototype: https://claude.ai/artifact/Y1nPA6Y5AZsaaCbhYd97v9 (layouts A and B si
 - **Not done here:** the extension's library page (idea 3) uses the same rules.
 
 ## Comments
+
+**2026-12-26, simulator check (iOS 27.3; iPhone 17, 18 Pro, Air):** the library UI tests and a check by hand pass. Two small things are left: a tap in a row's left margin beside the site name filters by site instead of opening the item, and VoiceOver lists an extra action named after the row's title, which does the same as the default one.
