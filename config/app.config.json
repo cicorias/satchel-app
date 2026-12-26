@@ -3,7 +3,7 @@
   "name": "Satchel",
   "slug": "satchel",
   "description": "Save links and full pages as Markdown into storage you own.",
-  "version": "2026.10.0",
+  "version": "2026.12.0",
   "repo": "cicorias/satchel-app",
   "siteUrl": "https://cicorias.github.io/satchel-app/",
   "apple": {

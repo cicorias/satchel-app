@@ -1,4 +1,4 @@
-# App Store listing: Satchel for iPhone (release 1)
+# App Store listing: Satchel for iPhone
 
 Paste these into App Store Connect → Satchel - Web Clipper → the iOS app version. The character counts are within the store limits. Keep this file in step with the app; it isn't generated.
 
@@ -20,7 +20,7 @@ Paste these into App Store Connect → Satchel - Web Clipper → the iOS app ver
 
 **Data Not Collected.** Satchel has no servers or analytics. Saves go to the user's own private iCloud database, which isn't "collected" by the developer under Apple's definitions.
 
-## Version 2026.10.0
+## Version 2026.12.0
 
 **Promotional text (≤ 170)**
 Save any web page as clean Markdown into your own iCloud, from Safari or any app. No accounts, no servers, no tracking.
@@ -52,7 +52,9 @@ PRIVATE BY DESIGN
 markdown,clipper,read later,bookmark,save page,web clipper,notes,reader,archive,offline,research
 
 **What's new**
-The first release of Satchel for iPhone.
+• New saves show up right away. Pages and links you save from Safari or the share sheet now appear in your library as soon as you return to Satchel, without reopening the app.
+• No more doubled pictures. Some saved pages showed the same image twice in a row; new saves keep just one. To fix a page you already have, save it again and choose Replace.
+• A new app icon with the Liquid Glass look, including dark and tinted versions.
 
 ## App Review notes
 
