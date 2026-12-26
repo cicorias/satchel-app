@@ -53,7 +53,7 @@ The first user is the developer. The product will later ship on the App Store, C
 | Platform | Surfaces | Phase |
 |---|---|---|
 | iPhone / iPad | Host app (library, settings), Share Extension, Safari Web Extension | 3 — iPhone first; iPad/macOS later (see ADR-0011) |
-| macOS | Host app (library, settings), Safari Web Extension | 3 — later (see ADR-0011) |
+| macOS | Safari Web Extension with the full-page library, and a small host app that carries it and syncs | 3 — after iPhone, before Chrome and Edge (see ADR-0022) |
 | Chrome (Windows, macOS, Linux, ChromeOS) | Manifest V3 extension | 2 |
 | Microsoft Edge | Same MV3 extension, separate store build | 2 |
 
@@ -106,6 +106,7 @@ Priority: **P0** = required for v1, **P1** = should have in v1, **P2** = later p
 | FR-13 | Export a self-contained Markdown file with images embedded as Base64 data URIs, plus a folder export (`page.md` + `images/`). | P2 (Phase 5) |
 | FR-14 | User-selectable storage provider and migration between providers. | P2 (Phase 6) |
 | FR-15 | Suggest up to five tags for the page being saved, on the device, preferring tags already in use (ADR-0021). iPhone and Safari first; Chrome and Edge later. | P1 (Phase 4) |
+| FR-16 | Edit a saved item's title, note, and tags in the full-page library (ADR-0022). Safari on macOS first; Chrome and Edge with Phase 2. | P1 (Phase 3) |
 
 ### 3.2 Non-functional requirements
 
@@ -358,6 +359,8 @@ These apply when an existing ID is saved again and when resolving sync conflicts
 - Metadata fields: values from the newer capture win, but a non-empty value is never overwritten with an empty one.
 - Body: the newer page capture wins. When the user re-saves a page that already has a body, the client asks "Replace saved copy?" first.
 
+**Edits (FR-16)** don't merge. `applyEdit` in `packages/model` changes the item in place: a new title, a new or cleared note, tags added and removed. An edit is sent as those changes and applied to the server's current copy, so an out-of-date device doesn't undo another one's. An edited title is a metadata field like any other: saving the page again replaces it.
+
 ---
 
 ## 8. Storage
@@ -494,7 +497,7 @@ Built with WXT (ADR-0005). One codebase, three build targets: `chrome` (MV3), `e
 - **Popup.** Shows the current tab's title, URL, and favicon. Buttons: **Save link** (default, bound to Enter) and **Save page**, plus **Save selection** when text is selected. Tag input with autocomplete from known tags, a note field, and a status line (saved, queued, or error with retry). Link to the Library.
 - **Context menus** (Chrome, Edge, and Safari on macOS — not available on iOS): "Save page link", "Save full page", "Save link target" (on `<a>` elements), "Save selection".
 - **Keyboard commands:** `Alt+Shift+L` saves a link, `Alt+Shift+P` saves a page. Users can remap both.
-- **Library page** (`library.html`, opened in a tab; Chrome, Edge, and Safari on macOS): list, search, detail view with rendered Markdown, copy, export, delete, and sync status. On Safari for iOS, the popup instead links to the host app (`satchel://library`).
+- **Library page** (`library.html`, opened in a tab; Chrome, Edge, and Safari on macOS): a sidebar of tags and facets, the list with search, and a detail pane that edits the title, note, and tags (FR-16) and shows the rendered Markdown. Copy, export, delete, and sync status. Narrow windows show two panes, then one. On Safari for iOS, the popup instead links to the host app (`satchel://library`).
 - **Options page:** provider and account (sign in/out), default save mode, the remote-image loading toggle (§11), and library export.
 
 #### 9.1.2 Permissions
@@ -520,9 +523,18 @@ All browser-specific code lives in `apps/extension/src/platform/`:
 ```ts
 interface PlatformAdapter {
   save(capture: LinkCapture | PageCapture, extras: SaveExtras): Promise<SaveResult>;
-  library(): LibraryAccess | null;   // null on Safari iOS (the host app is the library)
+  readonly library: LibraryAccess | null;   // null on Safari iOS (the host app is the library)
   hasContextMenus(): boolean;
   enrich?(url: string): Promise<LinkCapture>;
+}
+
+/** All the library page knows about the browser it runs in. */
+interface LibraryAccess {
+  load(known?: string): Promise<LibrarySnapshot | undefined>;   // undefined: still at that revision
+  search(text: string): Promise<ItemId[]>;
+  body(id: ItemId): Promise<string | undefined>;
+  edit(id: ItemId, edit: ItemEdit): Promise<{ item: Item; synced: boolean }>;
+  delete(id: ItemId): Promise<void>;
 }
 ```
 
@@ -547,9 +559,10 @@ Minimum OS: iOS 26 (macOS 26 when the Mac target is enabled) (see ADR-0012). Swi
 
 | Target | Platforms | Role |
 |---|---|---|
-| `Satchel` (host app) | iOS, macOS | Library, detail view, settings, onboarding for enabling the Safari extension, sync owner (CKSyncEngine), enrichment |
+| `Satchel` (host app) | iOS | Library, detail view, settings, onboarding for enabling the Safari extension, sync owner (CKSyncEngine), enrichment |
+| `SatchelMac` (host app) | macOS | Carries the Safari extension, sync owner, extension and iCloud status (ADR-0022) |
 | `SatchelShare` | iOS | Share Extension |
-| `SatchelSafari` | iOS, macOS | Safari Web Extension: web resources from the WXT Safari build plus `SafariWebExtensionHandler` |
+| `SatchelSafari`, `SatchelSafariMac` | iOS, macOS | Safari Web Extension: web resources from the WXT Safari build plus `SafariWebExtensionHandler` |
 | `SatchelKit` (Swift package) | iOS, macOS | Model, local store, CloudKit store, outbox, merge rules, settings |
 
 The App Group `group.com.cedarlogic.satchel` shares the SQLite database and settings across all targets. Use GRDB with WAL mode, which is safe for concurrent access from the app and its extensions. All three targets carry the iCloud (CloudKit) entitlement for the same container.
@@ -564,9 +577,9 @@ The App Group `group.com.cedarlogic.satchel` shares the SQLite database and sett
 
 #### 9.2.3 Safari Web Extension handler
 
-- `SafariWebExtensionHandler.beginRequest(with:)` handles the messages `save`, `begin`/`chunk`/`commit` (if chunking is needed), `status`, `tags` (for autocomplete), and `suggest` (tags for this page, ADR-0021).
+- `SafariWebExtensionHandler.beginRequest(with:)` handles the messages `save`, `begin`/`chunk`/`commit` (if chunking is needed), `status`, `tags` (for autocomplete), and `suggest` (tags for this page, ADR-0021). For the library page on macOS it also handles `library`, `search`, `body`, `edit`, and `delete` (ADR-0022). `ExtensionMessageHandler` in `SatchelKit` documents each message.
 - Uses the same write path as the Share Extension: outbox first, then a one-shot CloudKit save.
-- Never runs CKSyncEngine. Only the host app does, to avoid competing sync state.
+- Never runs CKSyncEngine. Only the host app does, to avoid competing sync state. On macOS, opening the library page starts the host app out of sight so that it syncs.
 
 #### 9.2.4 Host app
 
@@ -574,7 +587,7 @@ The App Group `group.com.cedarlogic.satchel` shares the SQLite database and sett
 - **Enrichment:** for `pending` Items, load the URL in a hidden `WKWebView`, inject the capture IIFE, call `captureLink`, and merge the result. Rate-limit requests and skip enrichment on cellular when Low Data Mode is on.
 - **Library UI:** list with search (SQLite FTS5), filters by tag, kind, site, date saved, and untagged (all of them ANDed, by the shared rules in `packages/model/src/filter.ts`), a detail view rendering Markdown through the shared renderer in a `WKWebView`, share and export, delete, and open in Safari.
 - **Onboarding:** explain how to enable the Safari extension on iOS and macOS, show iCloud account status, and explain what happens when iCloud is unavailable (saves queue locally until it returns).
-- **macOS app:** the same SwiftUI views in a sidebar layout. It exists primarily because a Safari extension must ship inside an app.
+- **macOS app (`SatchelMac`):** one window that shows whether the Safari extension is on and where iCloud stands. It exists because a Safari extension must ship inside an app; the library is the extension's page (ADR-0022). It syncs at launch, when it comes forward, and on CloudKit pushes, and keeps running when its window is closed. It doesn't enrich links; the iPhone app does.
 
 ---
 
@@ -647,7 +660,8 @@ satchel/
     extension/                  # WXT project → chrome, edge, safari builds
   apple/
     project.yml                 # XcodeGen definition (ADR-0008); .xcodeproj is generated, not committed
-    Satchel/                    # host app sources (iOS now; macOS later)
+    Satchel/                    # host app sources (iOS)
+    SatchelMac/                 # Mac host app sources (ADR-0022)
     SatchelShare/               # Share Extension
     SatchelSafari/              # SafariWebExtensionHandler (Info.plist/entitlements generated from project.yml)
     SatchelKit/                 # Swift package
@@ -892,7 +906,7 @@ What is not clean:
 
 ## 14. Delivery plan
 
-> **Order (see ADR-0011):** Phase 0 → Phase 1 (engine) → Phase 3 (Apple, iPhone only) → Phase 2 (Chrome/Edge). Phase numbers are unchanged. Spike A moves out of Phase 0 to the start of the Chrome/Edge phase; Spikes B, C, and D stay in Phase 0.
+> **Order (see ADR-0011 and ADR-0022):** Phase 0 → Phase 1 (engine) → Phase 3 (iPhone, then the Mac app with the Safari library page) → Phase 2 (Chrome/Edge). Phase numbers are unchanged. Spike A moves out of Phase 0 to the start of the Chrome/Edge phase; Spikes B, C, and D stay in Phase 0.
 
 ### Phase 0 — Foundations and spikes
 
@@ -946,6 +960,7 @@ What is not clean:
 - Host app (iOS and macOS) with CKSyncEngine sync, library, detail view, settings, onboarding, enrichment.
 - Share Extension with the Safari preprocessing script.
 - `SatchelSafari` target with the native handler, defined in XcodeGen.
+- Mac app and the full-page library in Safari (FR-16, ADR-0022; `.scratch/mac-safari-library/`).
 
 **Acceptance criteria**
 - [ ] On iPhone, sharing from Safari saves both links and pages.
@@ -983,7 +998,7 @@ Dropbox, Google Drive, and OneDrive adapters in TypeScript and Swift; OAuth flow
 2. CloudKit Web Services sign-in mechanics inside an extension (Spike A).
 3. Native messaging payload limits in Safari (Spike D).
 4. ~~Default for loading remote images in store builds.~~ **Resolved** 2026-10-23: off in store builds, on in development builds (`.scratch/release-1/spec.md`).
-5. How much library UI the macOS host app needs in v1 beyond the minimum.
+5. ~~How much library UI the macOS host app needs in v1 beyond the minimum.~~ **Resolved** by ADR-0022: none. The library is the extension's page in Safari.
 6. When to add Firefox (inexpensive with WXT; it would also use CloudKit Web Services).
 
 ---

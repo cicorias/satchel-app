@@ -8,11 +8,11 @@
 | 0004 | CloudKit first, behind a provider abstraction | Accepted; amended by 0011; schema-as-file addendum | [0004-cloudkit-first.md](0004-cloudkit-first.md) |
 | 0005 | Safari via the shared WXT codebase and Apple's packager | Accepted, pending Spike B addendum; amended by 0011 | [0005-safari-packager.md](0005-safari-packager.md) |
 | 0006 | Client-side capture | Accepted | [0006-client-side-capture.md](0006-client-side-capture.md) |
-| 0007 | Safari saves through native code | Accepted | [0007-safari-native-saves.md](0007-safari-native-saves.md) |
+| 0007 | Safari saves through native code | Accepted; amended by 0022 | [0007-safari-native-saves.md](0007-safari-native-saves.md) |
 | 0008 | XcodeGen for the Apple project | Accepted | [0008-xcodegen.md](0008-xcodegen.md) |
 | 0009 | Images — references first, stored assets later, Base64 only on export | Accepted | [0009-images.md](0009-images.md) |
 | 0010 | Product name and identifiers | Accepted | [0010-name-and-identifiers.md](0010-name-and-identifiers.md) |
-| 0011 | Delivery order — iPhone first | Accepted | [0011-delivery-order-iphone-first.md](0011-delivery-order-iphone-first.md) |
+| 0011 | Delivery order — iPhone first | Accepted; amended by 0022 | [0011-delivery-order-iphone-first.md](0011-delivery-order-iphone-first.md) |
 | 0012 | Minimum iOS 26 | Accepted | [0012-ios-26-minimum.md](0012-ios-26-minimum.md) |
 | 0013 | Tooling — mise, Biome, swift-format, AGENTS.md | Accepted; amended by 0018, 0019 | [0013-tooling-mise-biome-swift-format.md](0013-tooling-mise-biome-swift-format.md) |
 | 0014 | Public repository, source-available license, no secrets | Accepted | [0014-public-repo-source-available.md](0014-public-repo-source-available.md) |
@@ -23,6 +23,7 @@
 | 0019 | Shell scripts: bash 3.2-compatible, ShellCheck-clean | Accepted | [0019-bash-3-2-and-shellcheck.md](0019-bash-3-2-and-shellcheck.md) |
 | 0020 | Swift runs the TypeScript model in JavaScriptCore | Accepted | [0020-swift-model-logic-in-javascriptcore.md](0020-swift-model-logic-in-javascriptcore.md) |
 | 0021 | Tag suggestions from the user's history, with Apple's on-device model as a supplement | Accepted | [0021-on-device-tag-suggestions.md](0021-on-device-tag-suggestions.md) |
+| 0022 | A small Mac app carries the full-page library in Safari | Accepted | [0022-mac-app-for-the-safari-library.md](0022-mac-app-for-the-safari-library.md) |
 
 ## Adding or changing an ADR
 
