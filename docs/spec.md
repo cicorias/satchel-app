@@ -105,6 +105,7 @@ Priority: **P0** = required for v1, **P1** = should have in v1, **P2** = later p
 | FR-12 | Download images for page Items and store them as assets; rewrite Markdown to reference the stored copies. | P2 (Phase 5) |
 | FR-13 | Export a self-contained Markdown file with images embedded as Base64 data URIs, plus a folder export (`page.md` + `images/`). | P2 (Phase 5) |
 | FR-14 | User-selectable storage provider and migration between providers. | P2 (Phase 6) |
+| FR-15 | Suggest up to five tags for the page being saved, on the device, preferring tags already in use (ADR-0021). iPhone and Safari first; Chrome and Edge later. | P1 (Phase 4) |
 
 ### 3.2 Non-functional requirements
 
@@ -556,14 +557,14 @@ The App Group `group.com.cedarlogic.satchel` shares the SQLite database and sett
 #### 9.2.2 Share Extension
 
 - **Activation:** URLs and web pages. When invoked from Safari, an `NSExtensionJavaScriptPreprocessingFile` runs inside the page, loads the capture IIFE, and returns both `captureLink` and `capturePage` results.
-- **UI:** a compact sheet with **Save link** (primary), **Save page** (only when a page capture is available), tags, and note.
+- **UI:** a compact sheet with **Save link** (primary), **Save page** (only when a page capture is available), tags with suggestions (FR-15), and note.
 - **From non-Safari apps** (URL only): save as a link with `metadataStatus: 'pending'`. The host app enriches it later.
 - **Write path:** insert into the App Group outbox, then attempt a direct CloudKit save within the extension's time budget. On success, mark the outbox row `sent`. On failure, leave it for the host app.
 - **Memory:** share extensions run under tight memory limits. Never load images; pass Markdown as a string.
 
 #### 9.2.3 Safari Web Extension handler
 
-- `SafariWebExtensionHandler.beginRequest(with:)` handles the messages `save`, `begin`/`chunk`/`commit` (if chunking is needed), `status`, and `tags` (for autocomplete).
+- `SafariWebExtensionHandler.beginRequest(with:)` handles the messages `save`, `begin`/`chunk`/`commit` (if chunking is needed), `status`, `tags` (for autocomplete), and `suggest` (tags for this page, ADR-0021).
 - Uses the same write path as the Share Extension: outbox first, then a one-shot CloudKit save.
 - Never runs CKSyncEngine. Only the host app does, to avoid competing sync state.
 
@@ -955,7 +956,7 @@ What is not clean:
 
 ### Phase 4 — Polish
 
-FR-9 (save link target), FR-10 (save selection), FR-11 (library export), dedupe confirmation UX, clear error and retry states, tag autocomplete, enrichment queue tuning.
+FR-9 (save link target), FR-10 (save selection), FR-11 (library export), FR-15 (tag suggestions; done for iPhone and Safari), dedupe confirmation UX, clear error and retry states, tag autocomplete, enrichment queue tuning.
 
 ### Phase 5 — Images
 
