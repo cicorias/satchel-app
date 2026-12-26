@@ -9,6 +9,28 @@ extension ItemSaver {
         let library = TagLibrary(items: try await store.taggedItems(), excluding: id)
         return TagSuggester().suggestions(for: content, library: library).filter { !saved.contains($0.tag) }
     }
+
+    /// `first` with any empty places filled with tags in use that Apple's on-device model picks. Returns `first` when
+    /// it's full, when this device can't run the model, and when the model fails: it refuses some harmless pages.
+    /// Only for a process with UI on screen, because iOS limits the model in the background.
+    public func tagSuggestions(_ first: [TagSuggestion], filledByModelFor content: TagContent) async
+        -> [TagSuggestion]
+    {
+        let suggester = TagSuggester()
+        let tagger = LanguageModelTagger()
+        guard first.count < suggester.limit, tagger.isAvailable,
+            let id = try? model.itemID(forNormalizedURL: model.normalizedURL(pageURL: content.url)),
+            let items = try? await store.taggedItems()
+        else { return first }
+        let library = TagLibrary(items: items, excluding: id)
+        guard !library.tags.isEmpty,
+            let picked = try? await tagger.tags(
+                for: content, library: library, limit: suggester.limit, newLimit: suggester.newLimit)
+        else { return first }
+        let saved = Set((try? await store.item(id: id))?.tags ?? [])
+        return TagSuggester.fill(
+            first, with: picked.existing.filter { !saved.contains($0) }, limit: suggester.limit)
+    }
 }
 
 /// Suggests tags from the user's own tagging history and the words of the page (ADR-0021). It needs no model and
@@ -46,6 +68,15 @@ public struct TagSuggester: Sendable {
             guard seen.insert(TagText.key(tag)).inserted else { continue }
             result.append(TagSuggestion(tag: tag, isNew: true))
             added += 1
+        }
+        return result
+    }
+
+    /// Adds tags in use after `first`, which keeps its order: chips on screen shouldn't move under a finger.
+    static func fill(_ first: [TagSuggestion], with existing: [String], limit: Int) -> [TagSuggestion] {
+        var result = first
+        for tag in existing where result.count < limit && !result.contains(where: { $0.tag == tag }) {
+            result.append(TagSuggestion(tag: tag, isNew: false))
         }
         return result
     }

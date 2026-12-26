@@ -50,7 +50,7 @@ import Testing
     @Test func anEmptyLibraryHasNoTagsInUse() {
         let suggestions = suggester.suggestions(
             for: TagContent(url: "https://other.example/x", title: "Swift"), library: TagLibrary())
-        #expect(suggestions.allSatisfy(\.isNew))
+        #expect(suggestions.allSatisfy { $0.isNew })
     }
 
     @Test func aResaveIsNotJudgedByItsOwnTags() {
@@ -68,6 +68,14 @@ import Testing
                 TagSuggestion(tag: "swift", isNew: false), TagSuggestion(tag: "machine-learning", isNew: false),
                 TagSuggestion(tag: "kayaks", isNew: true), TagSuggestion(tag: "rivers", isNew: true),
             ])
+    }
+
+    @Test func theModelOnlyFillsEmptyPlaces() {
+        let first = [TagSuggestion(tag: "swift", isNew: false), TagSuggestion(tag: "actors", isNew: true)]
+        let filled = TagSuggester.fill(first, with: ["swift", "baking", "sqlite", "concurrency", "c++"], limit: 5)
+        // What's already on screen stays where it is.
+        #expect(Array(filled.prefix(2)) == first)
+        #expect(filled.map(\.tag) == ["swift", "actors", "baking", "sqlite", "concurrency"])
     }
 
     @Test func suggestsAKeywordThePageRepeatsAsANewTag() {

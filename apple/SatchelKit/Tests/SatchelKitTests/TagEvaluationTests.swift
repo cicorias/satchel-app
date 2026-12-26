@@ -124,6 +124,17 @@ struct TagEvaluationTests {
                     await Self.evaluate("On-device model", items) { content, library, _ in
                         try await tagger.tags(for: content, library: library, limit: 5, newLimit: 2)
                     })
+                // What the share sheet shows: history and words first, then the model in the places left.
+                rows.append(
+                    await Self.evaluate("Both", items) { content, library, _ in
+                        let first = suggester.suggestions(for: content, library: library)
+                        guard first.count < suggester.limit else {
+                            return (first.filter { !$0.isNew }.map(\.tag), [])
+                        }
+                        let more = try? await tagger.tags(for: content, library: library, limit: 5, newLimit: 2)
+                        let all = TagSuggester.fill(first, with: more?.existing ?? [], limit: suggester.limit)
+                        return (all.filter { !$0.isNew }.map(\.tag), [])
+                    })
             }
         }
         print(

@@ -103,7 +103,10 @@ final class ShareModel {
     /// Suggestions are a convenience: without them, the sheet offers the most used tags.
     private func suggestTags(with saver: ItemSaver) async {
         guard let content = tagContent else { return }
-        suggestedTags = await Task.detached { (try? await saver.tagSuggestions(for: content)) ?? [] }.value
+        let first = await Task.detached { (try? await saver.tagSuggestions(for: content)) ?? [] }.value
+        suggestedTags = first
+        // Slower, so its tags are added when they arrive.
+        suggestedTags = await Task.detached { await saver.tagSuggestions(first, filledByModelFor: content) }.value
     }
 
     func complete(with tag: String) {
