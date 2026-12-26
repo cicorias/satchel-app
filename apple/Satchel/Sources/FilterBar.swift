@@ -20,7 +20,11 @@ struct FilterBar: View {
                 }
                 .padding(.horizontal, margin)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width >= 414 ? 20 : 16 } action: { margin = $0 }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width >= 414 ? 20 : 16
+            } action: {
+                margin = $0
+            }
             .scrollIndicators(.hidden)
             .scrollPosition($position)
             .fixedSize(horizontal: false, vertical: true)
