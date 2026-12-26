@@ -86,6 +86,41 @@ describe('preprocessImages (§4.4 step 2)', () => {
     expect(d.querySelector('img')?.getAttribute('src')).toBe('https://example.com/a/only.jpg');
   });
 
+  const srcs = (body: string) => Array.from(run(body).querySelectorAll('img')).map((i) => i.getAttribute('src'));
+  const at = (name: string) => `https://example.com/a/${name}`;
+
+  test.each([
+    ['the same URL', '<img src="r.jpg"><noscript><img src="r.jpg"></noscript>', 'r.jpg'],
+    ['before the image', '<noscript><img src="r.jpg"></noscript><img src="r.jpg">', 'r.jpg'],
+    ['in sibling wrappers', '<div><img src="r.jpg"></div><div><noscript><img src="r.jpg"></noscript></div>', 'r.jpg'],
+    [
+      'one of the srcset sizes',
+      '<img src="r-8.jpg" srcset="r-8.jpg 800w, r-16.jpg 1600w"><noscript><img src="r-8.jpg"></noscript>',
+      'r-16.jpg',
+    ],
+    [
+      'after a <picture>',
+      '<picture><source srcset="r.webp"><img src="r.jpg"></picture><noscript><img src="r.jpg"></noscript>',
+      'r.webp',
+    ],
+    ['a different URL after a lazy image', '<img src="x/1" data-src="x/1"><noscript><img src="x/2"></noscript>', 'x/1'],
+    ['full size, over a blurred preview', '<img src="r-20x13.jpg"><noscript><img src="r.jpg"></noscript>', 'r.jpg'],
+  ])('a <noscript> copy of a loaded image is dropped: %s', (_, body, expected) => {
+    expect(srcs(body)).toEqual([at(expected)]);
+  });
+
+  test('a <noscript> image that is not a copy is kept', () => {
+    expect(srcs('<img src="a.jpg"><noscript><img src="b.jpg"></noscript>')).toEqual([at('a.jpg'), at('b.jpg')]);
+    expect(srcs('<img src="a.jpg"><p>Text</p><noscript><img src="a.jpg"></noscript>')).toHaveLength(2);
+    // Only the fallback right after a lazy image belongs to it.
+    const lazy = (name: string) => `<img src="${name}" data-src="${name}"><noscript><img src="${name}"></noscript>`;
+    expect(srcs(`<noscript><img src="only.jpg"></noscript>${lazy('a.jpg')}${lazy('b.jpg')}`)).toEqual([
+      at('only.jpg'),
+      at('a.jpg'),
+      at('b.jpg'),
+    ]);
+  });
+
   test('drops non-http(s) sources but keeps data: images', () => {
     const d = run('<img src="javascript:alert(1)"><img src="data:image/png;base64,AAAA">');
     const srcs = Array.from(d.querySelectorAll('img')).map((i) => i.getAttribute('src'));
@@ -114,6 +149,26 @@ describe('postprocessContent (§4.4 step 4)', () => {
       '<img src="/p.gif" width="1" height="1"><img src="/q.gif" width="2"><img src="/ok.png" width="600">',
     );
     expect(out).toBe('<img src="https://example.com/ok.png" width="600">');
+  });
+
+  test('collapses the same image twice in a row, keeping the alt text and the caption', () => {
+    expect(run('<div><img src="/r.jpg"><img src="/r.jpg" alt="River"></div>').out).toBe(
+      '<div><img alt="River" src="https://example.com/r.jpg"></div>',
+    );
+    expect(
+      run(
+        '<p><a href="/full"><img src="/r.jpg"></a></p><figure><img src="/r.jpg"><figcaption>Cap</figcaption></figure>',
+      ).out,
+    ).toBe('<figure><img src="https://example.com/r.jpg"><figcaption>Cap</figcaption></figure>');
+  });
+
+  test.each([
+    ['text between them', '<img src="/r.jpg"><p>Text</p><img src="/r.jpg">', 2],
+    ['icons', '<img src="/star.png" width="16"><img src="/star.png" width="16">', 2],
+    ['a longer run', '<img src="/star.png"><img src="/star.png"><img src="/star.png">', 3],
+    ['separate table cells', '<table><tr><td><img src="/yes.png"></td><td><img src="/yes.png"></td></tr></table>', 2],
+  ])('keeps repeated images: %s', (_, html, count) => {
+    expect(run(html).out.match(/<img/g)).toHaveLength(count);
   });
 
   test('keeps data: images under 8 KB and drops larger ones with a warning', () => {

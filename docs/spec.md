@@ -193,9 +193,9 @@ When no metadata description exists:
 ### 4.4 Page capture pipeline
 
 1. **Clone** the document.
-2. **Pre-process images.** Promote lazy-load attributes (`data-src`, `data-lazy-src`, `data-original`, `data-srcset`) to `src`/`srcset`. For `srcset` and `<picture>`, choose the largest candidate. Recover images from `<noscript>` fallbacks. Make every `src` absolute.
+2. **Pre-process images.** Promote lazy-load attributes (`data-src`, `data-lazy-src`, `data-original`, `data-srcset`) to `src`/`srcset`. For `srcset` and `<picture>`, choose the largest candidate. Recover images from `<noscript>` fallbacks, unless the image next to it is already the same picture. Make every `src` absolute.
 3. **Extract** with Defuddle (ADR-0002) to get clean content HTML plus metadata.
-4. **Post-process the HTML.** Make every `a[href]` absolute. Drop tracking pixels (declared 1×1, or `width`/`height` ≤ 2). Keep `data:` images under 8 KB and drop larger ones with a warning.
+4. **Post-process the HTML.** Make every `a[href]` absolute. Drop tracking pixels (declared 1×1, or `width`/`height` ≤ 2). Keep `data:` images under 8 KB and drop larger ones with a warning. When the same image appears twice in a row, keep one (icons and longer runs stay).
 5. **Convert** to Markdown with Turndown (ADR-0003) using the conventions in §4.5.
 6. **Collect** `ImageRef`s in document order.
 7. **Assemble** the frontmatter (§5) and body.
