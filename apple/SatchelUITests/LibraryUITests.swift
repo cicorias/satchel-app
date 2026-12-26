@@ -104,6 +104,21 @@ final class LibraryUITests: XCTestCase {
         XCTAssertTrue(row(linkTitle, in: app).waitForNonExistence(timeout: 5))
     }
 
+    /// The site and tags under a row's title filter; the title itself opens the item, right down to its lower edge.
+    @MainActor
+    func testWholeRowTitleOpensTheItem() throws {
+        let app = launch()
+        let link = row(linkTitle, in: app)
+        let topLeft = link.coordinate(withNormalizedOffset: .zero)
+        for y in stride(from: 6.0, through: 20.0, by: 7) {
+            topLeft.withOffset(CGVector(dx: 30, dy: y)).tap()
+            let tag = app.buttons["detail-tag-link"]
+            XCTAssertTrue(tag.waitForExistence(timeout: 5), "a tap \(y) pt into the title didn't open the item")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(link.waitForExistence(timeout: 5))
+        }
+    }
+
     @MainActor
     private func attach(_ name: String, of app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: app.screenshot())

@@ -6,11 +6,12 @@ import SwiftUI
 /// tap for the detail view, or tap a row's tag or site to filter by it.
 struct LibraryView: View {
     @State private var model = LibraryModel()
+    @State private var path: [String] = []
     @State private var showingSettings = false
     @State private var showingFilters = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             list
                 // Over the list rather than instead of it: swapping the scroll view out can lose the large title.
                 .overlay { placeholder }
@@ -83,8 +84,8 @@ struct LibraryView: View {
                     NavigationLink(value: item.id) {
                         ItemRow(
                             item: item, state: model.unsent[item.id], showsImage: model.loadsRemoteImages,
-                            selection: model.query.selection, onTag: { model.filter(tag: $0) },
-                            onSite: { model.filter(siteOf: item) })
+                            selection: model.query.selection, onOpen: { path = [item.id] },
+                            onTag: { model.filter(tag: $0) }, onSite: { model.filter(siteOf: item) })
                     }
                 }
                 .onDelete { offsets in
@@ -134,6 +135,7 @@ private struct ItemRow: View {
     /// Remote images are on (spec §11), so the item's preview image may be fetched from its site.
     let showsImage: Bool
     let selection: LibrarySelection
+    let onOpen: () -> Void
     let onTag: (String) -> Void
     let onSite: () -> Void
 
@@ -153,12 +155,20 @@ private struct ItemRow: View {
             }
         }
         .accessibilityElement(children: .combine)
+        // Opening the item is the row's own action; its site and tags are extra ones. The default activation point, the
+        // center, can land on the site.
+        .accessibilityAction(.default, onOpen)
+        .accessibilityActivationPoint(UnitPoint(x: 0.95, y: 0.5))
         .accessibilityIdentifier("item-\(item.id)")
     }
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // Taps meant for the title can go to the site below it, whose tap area reaches past its frame in a list. So
+            // the title takes its own.
             Text(item.title).font(.headline).lineLimit(2)
+                .contentShape(.rect)
+                .onTapGesture(perform: onOpen)
             HStack(spacing: 6) {
                 Text(site).filterTap("Show only \(site)", action: onSite)
                 if let page = item.page { Text("· page, \(page.readingMinutes) min") }
@@ -197,8 +207,7 @@ private struct ItemRow: View {
 }
 
 extension View {
-    /// A tap of its own inside a row's link. Not a `Button`: in a list its tap area grows past its frame, over the
-    /// title above it, so a tap on the title would filter instead of opening the item.
+    /// A tap of its own inside a row's link, also offered as a named VoiceOver action.
     fileprivate func filterTap(_ name: String, action: @escaping () -> Void) -> some View {
         padding(.vertical, 4)
             .contentShape(.rect)
