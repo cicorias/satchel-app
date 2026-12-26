@@ -33,10 +33,12 @@ struct FilterSheet: View {
                         model.query.selection.untagged = $0
                     }
                 }
-                Section("Site") {
-                    ForEach(sites) { site in
-                        choice(site.value, count: site.count, isOn: selection.site == site.value) {
-                            model.query.selection.site = $0 ? site.value : nil
+                if !sites.isEmpty {
+                    Section("Site") {
+                        ForEach(sites) { site in
+                            choice(site.value, count: site.count, isOn: selection.site == site.value) {
+                                model.query.selection.site = $0 ? site.value : nil
+                            }
                         }
                     }
                 }

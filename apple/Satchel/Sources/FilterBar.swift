@@ -6,6 +6,9 @@ import SwiftUI
 struct FilterBar: View {
     @Bindable var model: LibraryModel
     @State private var position = ScrollPosition(edge: .leading)
+    /// What the system gives titles and lists: 20 pt on the wider iPhones, 16 pt on the rest. SwiftUI's own paddings
+    /// are 16 pt on both.
+    @State private var margin: CGFloat = 16
 
     private var selection: LibrarySelection { model.query.selection }
 
@@ -15,8 +18,9 @@ struct FilterBar: View {
                 LazyHStack(spacing: 8) {
                     ForEach(chips) { FilterChip(chip: $0) }
                 }
-                .scenePadding(.horizontal)
+                .padding(.horizontal, margin)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width >= 414 ? 20 : 16 } action: { margin = $0 }
             .scrollIndicators(.hidden)
             .scrollPosition($position)
             .fixedSize(horizontal: false, vertical: true)
