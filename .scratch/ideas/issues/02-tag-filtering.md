@@ -1,6 +1,6 @@
 # Tag filtering in the library
 
-Status: claimed
+Status: resolved
 Type: prototype
 Blocked by: -
 
@@ -40,7 +40,7 @@ Filter the library by one or more tags combined with free-text search. This exte
 
 ## Prototype answers
 
-Prototype: https://claude.ai/artifact/Y1nPA6Y5AZsaaCbhYd97v9 (layouts A and B side by side; private to the user). Built as A on 2026-12-26, pending the user's review.
+Prototype: https://claude.ai/artifact/Y1nPA6Y5AZsaaCbhYd97v9 (layouts A and B side by side; private to the user). Built as A on 2026-12-26; the user chose to ship it in 2026.12.0.
 
 - **One bar or two rows:** one bar (A). Facet chips are dark and square, tag chips round and tinted, so they read apart. B's second row cost list height even when only tags were in use.
 - **A search with no matches:** the selection stays, and a button shows what the text finds without the filters.
