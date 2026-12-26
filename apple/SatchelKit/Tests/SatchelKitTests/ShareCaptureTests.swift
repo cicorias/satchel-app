@@ -66,3 +66,24 @@ import Testing
         #expect(makeItem("a").adding(tags: [], note: "   ").note == nil)
     }
 }
+
+@Suite struct TagChipTests {
+    let suggested = [TagSuggestion(tag: "swift", isNew: false), TagSuggestion(tag: "actors", isNew: true)]
+    let known = ["baking", "swift", "swimming"]
+
+    @Test func offersThePagesSuggestionsFirst() {
+        #expect(TagInput.chips(for: "", suggested: suggested, known: known) == suggested)
+        #expect(TagInput.chips(for: "swift, ", suggested: suggested, known: known).map(\.tag) == ["actors"])
+    }
+
+    @Test func completesTheTagBeingTyped() {
+        #expect(TagInput.chips(for: "swi", suggested: suggested, known: known).map(\.tag) == ["swift", "swimming"])
+    }
+
+    @Test func fallsBackToTheMostUsedTags() {
+        #expect(TagInput.chips(for: "", suggested: [], known: known).map(\.tag) == known)
+        #expect(
+            TagInput.chips(for: "swift, actors, ", suggested: suggested, known: known).map(\.tag)
+                == ["baking", "swimming"])
+    }
+}

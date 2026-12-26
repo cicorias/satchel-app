@@ -1,6 +1,6 @@
 {
   "name": "@satchel/extension",
-  "version": "2026.10.0",
+  "version": "2026.12.0",
   "private": true,
   "type": "module",
   "description": "Satchel browser extension: Chrome, Edge, and Safari from one WXT codebase (spec \u00a79.1).",

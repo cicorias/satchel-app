@@ -99,6 +99,10 @@ run = "scripts/verify/golden.sh"
 description = "Informational capture timing over fixtures/pages/ (never fails)"
 run = "scripts/verify/capture-timing.sh"
 
+[tasks."report:tag-suggestions"]
+description = "Informational score of the tag engines on a sample library (MODEL=1 adds Apple's on-device model)"
+run = "scripts/verify/tag-suggestions.sh"
+
 [tasks."verify:secrets"]
 description = "Scan the repo history and working tree for secrets"
 run = "scripts/verify/secrets.sh"

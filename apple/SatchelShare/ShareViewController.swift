@@ -53,6 +53,8 @@ final class ShareModel {
     /// Why Save page isn't offered, when Safari tried.
     private(set) var pageUnavailable: String?
     private(set) var knownTags: [String] = []
+    /// Tags suggested for this page (ADR-0021).
+    private(set) var suggestedTags: [TagSuggestion] = []
     /// A recoverable problem shown under the buttons (the sheet stays usable).
     private(set) var message: String?
     var tagText = ""
@@ -61,7 +63,13 @@ final class ShareModel {
     private var link: SafariShareCapture.Captured?
     private var saver: ItemSaver?
 
-    var suggestions: [String] { TagInput.suggestions(for: tagText, from: knownTags) }
+    var chips: [TagSuggestion] { TagInput.chips(for: tagText, suggested: suggestedTags, known: knownTags) }
+
+    /// What the page is about, for suggesting tags: the capture from Safari, or just the shared URL and title.
+    private var tagContent: TagContent? {
+        if let item = page?.item ?? link?.item { return TagContent(item: item, body: page?.body) }
+        return url.map { TagContent(url: $0, title: title ?? "") }
+    }
 
     func load(_ items: [NSExtensionItem]) async {
         if let capture = await SharedContent.safariCapture(in: items) {
@@ -86,9 +94,19 @@ final class ShareModel {
             let saver = try ItemSaver.standard()
             self.saver = saver
             knownTags = try await saver.store.tags(limit: 50)
+            await suggestTags(with: saver)
         } catch {
             phase = .failed("Satchel's library couldn't be opened: \(error)")
         }
+    }
+
+    /// Suggestions are a convenience: without them, the sheet offers the most used tags.
+    private func suggestTags(with saver: ItemSaver) async {
+        guard let content = tagContent else { return }
+        let first = await Task.detached { (try? await saver.tagSuggestions(for: content)) ?? [] }.value
+        suggestedTags = first
+        // Slower, so its tags are added when they arrive.
+        suggestedTags = await Task.detached { await saver.tagSuggestions(first, filledByModelFor: content) }.value
     }
 
     func complete(with tag: String) {
@@ -252,14 +270,10 @@ private struct ShareSheet: View {
                         .focused($editingTags)
                         .onSubmit { editingTags = false }
                         .accessibilityIdentifier("tags")
-                    if !model.suggestions.isEmpty {
+                    if !model.chips.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack {
-                                ForEach(model.suggestions, id: \.self) { tag in
-                                    Button(tag) { model.complete(with: tag) }
-                                        .buttonStyle(.bordered)
-                                        .controlSize(.small)
-                                }
+                                ForEach(model.chips) { TagChip(suggestion: $0) { model.complete(with: $0) } }
                             }
                         }
                     }
@@ -295,5 +309,27 @@ private struct ShareSheet: View {
             .disabled(model.phase == .saving)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+/// A tag to tap. A tag no saved item has yet gets a plus sign.
+private struct TagChip: View {
+    let suggestion: TagSuggestion
+    let onTap: (String) -> Void
+
+    var body: some View {
+        Button {
+            onTap(suggestion.tag)
+        } label: {
+            if suggestion.isNew {
+                Label(suggestion.tag, systemImage: "plus")
+            } else {
+                Text(suggestion.tag)
+            }
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .accessibilityLabel(suggestion.isNew ? "New tag \(suggestion.tag)" : suggestion.tag)
+        .accessibilityIdentifier("tag-chip-\(suggestion.tag)")
     }
 }

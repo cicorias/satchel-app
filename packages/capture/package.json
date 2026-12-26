@@ -1,6 +1,6 @@
 {
   "name": "@satchel/capture",
-  "version": "2026.10.0",
+  "version": "2026.12.0",
   "private": true,
   "type": "module",
   "description": "Capture engine: DOM in, Markdown + metadata out (spec §4).",

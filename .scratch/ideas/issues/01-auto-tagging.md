@@ -1,6 +1,6 @@
 # Auto-tagging spike
 
-Status: needs-triage
+Status: claimed
 Type: research
 Blocked by: -
 
@@ -38,6 +38,21 @@ A combination is a valid outcome, for example rules and embeddings for existing 
 
 ## Answer
 
-(The spike writes its recommendation here. If the outcome changes the data model or the product, it becomes an ADR.)
+2026-12-26. The decision, scores, and limits are in [ADR-0021](../../../docs/adr/0021-on-device-tag-suggestions.md).
+
+- **Engines:** the user's tagging history and the page's words come first, everywhere. In the share sheet, Apple's on-device model fills the places left. Sentence embeddings did poorly and are dropped.
+- **Built:** suggestions at save time, in the Share Extension and the Safari popup (PR #35).
+- **Scores on the made-up test set:** history and words recovered 57% of the hidden tags, and 82% of its suggestions were right. With the model added, 80% and 69%. That is too imprecise to apply tags without a tap, so background auto-tagging needs a stricter rule.
+- **The test set was made up.** The ticket asked for about 50 items from the real library, which isn't reachable from a development machine. `LIBRARY=<file> mise run report:tag-suggestions` scores a real one.
+
+**The model in the background (also needed by idea 9):**
+- On an M5 Pro Mac, picking tags from a title and description took 0.5 s at the median and 1.2 s at most. It wasn't measured on an iPhone.
+- It refused 2 of 60 harmless pages as unsafe, so every use needs a fallback.
+- Apple says calls are rate limited when the process is in the background and the device is on battery ([forum thread 789788](https://developer.apple.com/forums/thread/789788)). One developer there hit the limit after 4 requests, 30 seconds apart. The current limit wasn't measured.
+
+**Still to do:**
+- Background auto-tagging with its toggle, "accept all", and bulk removal. It needs a synced field for which tags were applied automatically. CloudKit Production fields are permanent, so design it together with idea 9's proposed `descriptionSource`.
+- Backfill of older items, after that.
+- Measure time and memory on an iPhone, in the share sheet and in a background refresh.
 
 ## Comments

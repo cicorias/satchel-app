@@ -10,6 +10,7 @@ import Foundation
 /// | `ping` | — | `pong` (warms the process up before a save) |
 /// | `save` | `item`, `body` (pages), `existingPage`: `ask` (default), `replace`, or `keep` | the saved `item` and `synced`, or `confirm: "replace"` |
 /// | `tags` | `prefix`, `limit` | `tags`, most used first |
+/// | `suggest` | `url`, `title`, `description`, `siteName` | `suggestions` for this page (`tag`, `isNew`), best first |
 /// | `status` | `url` | `saved`, and the saved item's `kind` |
 /// | `library` | `revision`, if the page has one | all `items`, newest first, `unsent` states by ID, and their `revision` |
 /// | `search` | `query` | the matching items' `ids`, best first |
@@ -47,6 +48,9 @@ public struct ExtensionMessageHandler: Sendable {
         public var prefix: String?
         public var limit: Int?
         public var url: String?
+        public var title: String?
+        public var description: String?
+        public var siteName: String?
     }
 
     public struct Reply: Codable, Sendable, Equatable {
@@ -69,6 +73,7 @@ public struct ExtensionMessageHandler: Sendable {
         public var syncError: String?
         public var confirm: String?
         public var tags: [String]?
+        public var suggestions: [TagSuggestion]?
         public var saved: Bool?
         public var kind: ItemKind?
         public var items: [Item]?
@@ -123,6 +128,8 @@ public struct ExtensionMessageHandler: Sendable {
             } catch {
                 return .failure(.failed, "Tags couldn't be read: \(error)")
             }
+        case "suggest":
+            return await suggest(request)
         case "status":
             return await status(request.url)
         case "library", "search", "body", "edit", "delete":
@@ -208,6 +215,19 @@ public struct ExtensionMessageHandler: Sendable {
         switch cloud {
         case .saved: Reply(ok: true, item: item, synced: true)
         case .queued(let failure): Reply(ok: true, item: item, synced: false, syncError: failure.description)
+        }
+    }
+
+    private func suggest(_ request: Request) async -> Reply {
+        guard let url = request.url else { return .failure(.invalid, "The suggest request has no URL.") }
+        let content = TagContent(
+            url: url, title: request.title ?? "", description: request.description, siteName: request.siteName)
+        do {
+            return Reply(ok: true, suggestions: try await saver.tagSuggestions(for: content))
+        } catch SatchelModelError.unsupportedURL(_) {
+            return Reply(ok: true, suggestions: [])
+        } catch {
+            return .failure(.failed, "Tags couldn't be suggested: \(error)")
         }
     }
 

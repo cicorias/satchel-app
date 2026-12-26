@@ -10,6 +10,7 @@ const chromium: PlatformAdapter = {
   warmUp: async () => {},
   save: async () => ({ status: 'error', message: 'Saving from Chrome and Edge arrives in Phase 2.' }),
   tags: async () => [],
+  suggestTags: async () => [],
   status: async () => ({ saved: false }),
   library: null,
 };
@@ -20,7 +21,9 @@ export type {
   ExistingPage,
   LibraryAccess,
   LibrarySnapshot,
+  PageSummary,
   PlatformAdapter,
   SaveResult,
+  TagSuggestion,
   UnsentState,
 } from './types.ts';

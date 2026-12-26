@@ -30,6 +30,15 @@ public enum TagInput {
         let entered = Set(tags(from: text).dropLast(fragment.isEmpty ? 0 : 1))
         return Array(known.filter { $0.hasPrefix(fragment) && !entered.contains($0) && $0 != fragment }.prefix(limit))
     }
+
+    /// The tags to offer under the field. While a tag is being typed, the known tags that complete it. Otherwise the
+    /// tags suggested for this page that aren't entered yet, or the most used tags when there are none.
+    public static func chips(for text: String, suggested: [TagSuggestion], known: [String]) -> [TagSuggestion] {
+        let entered = Set(tags(from: text))
+        let remaining = suggested.filter { !entered.contains($0.tag) }
+        if fragment(of: text).isEmpty, !remaining.isEmpty { return remaining }
+        return suggestions(for: text, from: known).map { TagSuggestion(tag: $0, isNew: false) }
+    }
 }
 
 /// What the Share Extension's preprocessing script (`SatchelShare/preprocessing.js`) returns from Safari: the page's

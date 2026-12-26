@@ -14,6 +14,7 @@
       <form id="save-form">
         <label>Tags <input id="tags" name="tags" list="tag-options" autocomplete="off" placeholder="separated by commas or periods" /></label>
         <datalist id="tag-options"></datalist>
+        <fieldset id="tag-chips" class="chips" aria-label="Suggested tags" hidden></fieldset>
         <label>Note <textarea id="note" name="note" rows="2"></textarea></label>
         <div class="actions">
           <button id="save-link" type="submit" class="primary" disabled>Save link</button>

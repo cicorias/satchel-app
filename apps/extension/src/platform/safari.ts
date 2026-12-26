@@ -3,7 +3,15 @@
 
 import type { CapturedItem } from '@satchel/capture';
 import type { Item, ItemId, ItemKind } from '@satchel/model';
-import type { ExistingPage, LibraryAccess, PlatformAdapter, SaveResult, UnsentState } from './types.ts';
+import type {
+  ExistingPage,
+  LibraryAccess,
+  PageSummary,
+  PlatformAdapter,
+  SaveResult,
+  TagSuggestion,
+  UnsentState,
+} from './types.ts';
 
 interface NativeReply {
   ok: boolean;
@@ -12,6 +20,7 @@ interface NativeReply {
   syncError?: string;
   confirm?: string;
   tags?: string[];
+  suggestions?: TagSuggestion[];
   saved?: boolean;
   kind?: ItemKind;
   items?: Item[];
@@ -89,6 +98,12 @@ export const safari: PlatformAdapter = {
   async tags(prefix?: string) {
     const reply = await send({ type: 'tags', ...(prefix && { prefix }) }).catch(() => undefined);
     return reply?.tags ?? [];
+  },
+
+  async suggestTags({ url, title, description, siteName }: PageSummary) {
+    const page = { url, title, ...(description && { description }), ...(siteName && { siteName }) };
+    const reply = await send({ type: 'suggest', ...page }).catch(() => undefined);
+    return reply?.suggestions ?? [];
   },
 
   async status(url: string) {
