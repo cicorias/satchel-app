@@ -8,12 +8,21 @@ Release 1 shipped build 61 (2026.10.0). This list is what's waiting for the next
 
 - **Fix: the open library didn't show saves from the extensions.** If a save came from the share sheet or the Safari extension while Satchel was in the background, the library showed it only after a relaunch. The fix is on `main` (`Store.resume()` refreshes every store; `StoreTests.resumingRefreshesObservations`). It was found while recording the app preview.
 - **Liquid Glass icon:** PR #23, merged on 2026-12-26 after release 1 was approved.
-- **Tag filtering:** PR #36, added to this update by the user on 2026-12-26. Cut the build only after it and PR #34 are both on `main`. It moves the filter button and always shows the search field, so check whether the App Store screenshots need re-rendering (`mise run art:screenshots`).
+- **Tag filtering:** PR #36, added to this update by the user on 2026-12-26. It moves the filter button and always shows the search field, so check whether the App Store screenshots need re-rendering (`mise run art:screenshots`).
+- **Tag suggestions:** PR #35, added to this update by the user on 2026-12-26. It hasn't run on a real iPhone, so it has its own TestFlight check below.
 - **App preview video:** `mise run art:preview` makes `apple/build/preview/app-preview-886x1920.mp4`. Upload it in the large-display iPhone slot with the next version, if it isn't already uploaded.
 - **Version:** `2026.12.0`, set in `config/app.config.json` and each `package.json`. If the build is cut in January, change it to `2027.1.0` first (ADR-0015).
 - **Fix: one image twice in a row in a saved page** (Phase 3 ticket 08's notes). See the comment below.
 
-To ship it: `mise run deploy:ios-archive` and `deploy:ios-upload`, a quick TestFlight check, then a new version `2026.12.0` in App Store Connect with the text from `store/app-store/listing.md`. Since release 1, "What's new" and the filter line in the description changed.
+**Cut the build only after PRs #34, #35, and #36 are all on `main`.**
+
+To ship it: `mise run deploy:ios-archive` and `deploy:ios-upload`, the TestFlight check below, then a new version `2026.12.0` in App Store Connect with the text from `store/app-store/listing.md`. Since release 1, "What's new" and the filter line in the description changed.
+
+**TestFlight check for tag suggestions:** use a page like ones you've already tagged. Do this once from Safari's share sheet and once from the Safari extension's popup.
+- Tag chips appear under the Tags field.
+- Tapping a chip adds the tag.
+- Saving still works without tags.
+- On an iPhone with Apple Intelligence, more chips may appear in the share sheet a moment later.
 
 ## Comments
 

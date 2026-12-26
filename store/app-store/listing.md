@@ -53,6 +53,7 @@ markdown,clipper,read later,bookmark,save page,web clipper,notes,reader,archive,
 
 **What's new**
 • New saves show up right away. Pages and links you save from Safari or the share sheet now appear in your library as soon as you return to Satchel, without reopening the app.
+• Suggested tags as you save. The share sheet and the Safari extension offer tags based on how you've tagged before and what the page says. Tap one to add it. Suggestions are made on your iPhone.
 • Filter your library by one or more tags, together with search. You can also narrow it by site, date saved, and links or pages.
 • No more doubled pictures. Some saved pages showed the same image twice in a row; new saves keep just one. To fix a page you already have, save it again and choose Replace.
 • A new app icon with the Liquid Glass look, including dark and tinted versions.
