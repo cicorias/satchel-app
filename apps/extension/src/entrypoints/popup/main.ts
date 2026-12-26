@@ -3,7 +3,14 @@
 
 import type { CapturedItem } from '@satchel/capture';
 import app from '../../../../../config/app.config.json' with { type: 'json' };
-import { activeTab, type CaptureMode, captureTab, type ExistingPage, platform } from '../../platform/index.ts';
+import {
+  activeTab,
+  type CaptureMode,
+  captureTab,
+  type ExistingPage,
+  platform,
+  type TagSuggestion,
+} from '../../platform/index.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = $<HTMLFormElement>('save-form');
@@ -11,11 +18,14 @@ const saveLink = $<HTMLButtonElement>('save-link');
 const savePage = $<HTMLButtonElement>('save-page');
 const tagsInput = $<HTMLInputElement>('tags');
 const tagOptions = $<HTMLDataListElement>('tag-options');
+const tagChips = $<HTMLFieldSetElement>('tag-chips');
 const note = $<HTMLTextAreaElement>('note');
 const confirm = $<HTMLElement>('confirm');
 const statusLine = $<HTMLParagraphElement>('status');
 
 let knownTags: string[] = [];
+/** Tags suggested for this page (ADR-0021). */
+let suggestedTags: TagSuggestion[] = [];
 /** The page capture waiting for an answer to "Replace saved copy?". */
 let awaitingReplace: CapturedItem | undefined;
 
@@ -47,6 +57,39 @@ function suggestTags() {
       .slice(0, 8)
       .map((tag) => Object.assign(document.createElement('option'), { value: `${prefix}${tag}` })),
   );
+}
+
+/** The suggested tags that aren't entered yet, as buttons that add them. A new tag gets a plus sign. */
+function showTagChips() {
+  const entered = new Set(enteredTags().map((tag) => tag.trim().toLowerCase()));
+  const chips = suggestedTags.filter(({ tag }) => !entered.has(tag));
+  tagChips.replaceChildren(
+    ...chips.map(({ tag, isNew }) => {
+      const chip = Object.assign(document.createElement('button'), {
+        type: 'button',
+        textContent: isNew ? `+ ${tag}` : tag,
+        ariaLabel: isNew ? `Add new tag ${tag}` : `Add tag ${tag}`,
+      });
+      chip.addEventListener('click', () => addTag(tag));
+      return chip;
+    }),
+  );
+  tagChips.hidden = chips.length === 0;
+}
+
+function addTag(tag: string) {
+  const entered = tagsInput.value.trim().replace(/[,.]$/, '');
+  tagsInput.value = entered ? `${entered}, ${tag}` : tag;
+  suggestTags();
+  showTagChips();
+}
+
+/** Reads the page's metadata for suggestions. Saving works without them, so a page that can't be read gets none. */
+async function loadTagSuggestions(tabId: number) {
+  const outcome = await captureTab(tabId, 'link', { client: platform.client, version: app.version, tags: [] });
+  if (!outcome.ok) return;
+  suggestedTags = await platform.suggestTags(outcome.captured.item);
+  showTagChips();
 }
 
 async function store(captured: CapturedItem, existingPage: ExistingPage) {
@@ -109,7 +152,10 @@ form.addEventListener('submit', (event) => {
 savePage.addEventListener('click', () => void save('page'));
 $<HTMLButtonElement>('replace').addEventListener('click', () => void answerReplace('replace'));
 $<HTMLButtonElement>('keep').addEventListener('click', () => void answerReplace('keep'));
-tagsInput.addEventListener('input', suggestTags);
+tagsInput.addEventListener('input', () => {
+  suggestTags();
+  showTagChips();
+});
 
 void platform.warmUp();
 const tab = await activeTab();
@@ -120,6 +166,7 @@ if (tab?.url && /^https?:/i.test(tab.url)) {
   const [tags, status] = await Promise.all([platform.tags(), platform.status(tab.url)]);
   knownTags = tags;
   suggestTags();
+  void loadTagSuggestions(tab.id);
   if (status.saved) setStatus(status.kind === 'page' ? 'This page is saved.' : 'This link is saved.');
 } else {
   setStatus('Only web pages can be saved.');

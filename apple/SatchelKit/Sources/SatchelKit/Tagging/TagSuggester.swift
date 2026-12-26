@@ -1,5 +1,16 @@
 import Foundation
 
+extension ItemSaver {
+    /// Tags to offer for a page that's about to be saved. A saved copy of the page is left out of the history, and the
+    /// tags it already has aren't offered again.
+    public func tagSuggestions(for content: TagContent) async throws -> [TagSuggestion] {
+        let id = try model.itemID(forNormalizedURL: try model.normalizedURL(pageURL: content.url))
+        let saved = Set(try await store.item(id: id)?.tags ?? [])
+        let library = TagLibrary(items: try await store.taggedItems(), excluding: id)
+        return TagSuggester().suggestions(for: content, library: library).filter { !saved.contains($0.tag) }
+    }
+}
+
 /// Suggests tags from the user's own tagging history and the words of the page (ADR-0021). It needs no model and
 /// takes a few milliseconds, so it runs in every process: the app, the Share Extension, and the Safari handler.
 ///

@@ -135,6 +135,26 @@ import Testing
         #expect(await handler.reply(to: .init(type: "status", url: "about:blank")).saved == false)
     }
 
+    @Test func suggestsTagsForAPage() async throws {
+        _ = await save(try item("https://example.com/a", title: "Reading river levels", tags: ["rivers", "kayaking"]))
+
+        let reply = await handler.reply(toJSONObject: [
+            "type": "suggest", "url": "https://other.example/x", "title": "A map of rivers",
+        ])
+        let suggestions = try #require(reply["suggestions"] as? [[String: Any]])
+        #expect(suggestions.first?["tag"] as? String == "rivers")
+        #expect(suggestions.first?["isNew"] as? Bool == false)
+
+        // The page's own saved tags aren't offered again.
+        let resave = await handler.reply(
+            to: .init(type: "suggest", url: "https://example.com/a", title: "Reading river levels"))
+        #expect(resave.ok)
+        #expect(resave.suggestions?.contains { $0.tag == "rivers" } == false)
+
+        #expect(await handler.reply(to: .init(type: "suggest", url: "about:blank")).suggestions == [])
+        #expect(await handler.reply(to: .init(type: "suggest")).code == .invalid)
+    }
+
     @Test func rejectsUnknownTypes() async throws {
         #expect(await handler.reply(to: .init(type: "launch")).code == .unknownType)
     }

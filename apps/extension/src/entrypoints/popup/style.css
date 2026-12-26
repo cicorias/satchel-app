@@ -46,6 +46,24 @@ button {
   background: transparent;
   color: inherit;
 }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 6px 0;
+  padding: 0;
+  border: 0;
+}
+.chips[hidden] {
+  display: none;
+}
+.chips button {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+}
 button.primary {
   background: var(--ribbon);
   border-color: var(--ribbon);
