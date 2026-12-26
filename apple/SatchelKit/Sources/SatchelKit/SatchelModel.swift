@@ -2,12 +2,12 @@ import Foundation
 import JavaScriptCore
 import Synchronization
 
-/// URL normalization, item IDs, merge rules, and Markdown export, computed by `@satchel/model` itself running in JavaScriptCore
-/// (ADR-0020), so every client agrees on identity and merges. Load `model.jsc.iife.js` (staged in
-/// `apple/Staged/web/`), not the browser bundle: bare JavaScriptCore has no `URL` or `TextEncoder`.
+/// URL normalization, item IDs, merge rules, library filters, and Markdown export, computed by `@satchel/model` itself
+/// running in JavaScriptCore (ADR-0020), so every client agrees on identity and merges. Load `model.jsc.iife.js`
+/// (staged in `apple/Staged/web/`), not the browser bundle: bare JavaScriptCore has no `URL` or `TextEncoder`.
 ///
 /// The context is created on first use and reused. Calls are serialized; each takes well under a millisecond once
-/// the context exists.
+/// the context exists, except `filter`, whose time grows with the library, so call that one off the main actor.
 public final class SatchelModel: Sendable {
     /// Name of the bundled script resource in the app and extension bundles.
     public static let resourceName = "model.jsc.iife"
@@ -71,6 +71,48 @@ public final class SatchelModel: Sendable {
         return try call("__markdownFileJSON", json)
     }
 
+    /// The site an item is filtered by, as in `LibraryFilter.site`: its normalized URL's host.
+    public func site(of item: Item) throws(SatchelModelError) -> String {
+        try call("siteOf", item.normalizedURL)
+    }
+
+    /// The items a filter matches, and what each further choice would leave (FR-7). `items` are the ones the text
+    /// search found, in the order to show them. `ranges` are date ranges to count, by key.
+    public func filter(
+        _ items: [Item], by filter: LibraryFilter, ranges: [String: LibraryFilter.SavedRange] = [:]
+    ) throws(SatchelModelError) -> LibraryFacets {
+        // Only what the rules read, so a large library crosses the bridge quickly.
+        struct Entry: Encodable {
+            let id: String
+            let kind: ItemKind
+            let normalizedUrl: String
+            let tags: [String]
+            let createdAt: String
+        }
+        struct Input: Encodable {
+            let items: [Entry]
+            let filter: LibraryFilter
+            let ranges: [String: LibraryFilter.SavedRange]
+        }
+        let entries = items.map {
+            Entry(id: $0.id, kind: $0.kind, normalizedUrl: $0.normalizedURL, tags: $0.tags, createdAt: $0.createdAt)
+        }
+        let json: String
+        do {
+            json = String(
+                decoding: try JSONEncoder().encode(Input(items: entries, filter: filter, ranges: ranges)),
+                as: UTF8.self)
+        } catch {
+            throw .script("could not encode the filter: \(error)")
+        }
+        let result: String = try call("__filterJSON", json)
+        do {
+            return try JSONDecoder().decode(LibraryFacets.self, from: Data(result.utf8))
+        } catch {
+            throw .script("could not decode the filter result: \(error)")
+        }
+    }
+
     /// `merge` as the `ItemMerge` that `Store` takes, so the store merges exactly as every other client does.
     public var itemMerge: ItemMerge {
         { [self] a, b in try merge(a, b) }
@@ -100,6 +142,10 @@ public final class SatchelModel: Sendable {
             SatchelModel.__mergeJSON = function (json) {
               var pair = JSON.parse(json);
               return JSON.stringify(SatchelModel.mergeItems(pair[0], pair[1]));
+            };
+            SatchelModel.__filterJSON = function (json) {
+              var input = JSON.parse(json);
+              return JSON.stringify(SatchelModel.filterLibrary(input.items, input.filter, input.ranges));
             };
             SatchelModel.__markdownFileJSON = function (json) {
               var input = JSON.parse(json);

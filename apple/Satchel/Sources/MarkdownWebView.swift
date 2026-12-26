@@ -9,13 +9,38 @@ import WebKit
 ///   `.defaultClient` content world, which the page can't reach, and its output is sanitized by DOMPurify.
 /// - **No remote content** unless `remoteImages` is on: the page's CSP is `default-src 'none'` (inline styles and
 ///   `data:` images only), and the renderer swaps remote images for placeholders.
-/// - **No navigation:** a tapped link opens in Safari; only in-page `#` links move within the view.
+/// - **No navigation:** a tapped link opens in Safari; only in-page `#` links move within the view. The header's site
+///   and tags are links too, which `onFilter` reports. A saved page can't imitate them: the sanitizer drops their scheme.
 struct MarkdownWebView: UIViewRepresentable {
     struct Header: Equatable {
         var title: String
+        var site: String
         var byline: String
         var tags: [String]
         var note: String?
+    }
+
+    /// What was tapped in the header.
+    enum FilterTarget: Equatable {
+        case tag(String)
+        case site
+
+        static let scheme = "satchel-filter"
+
+        /// `satchel-filter:site` or `satchel-filter:tag/<percent-encoded tag>`, as `renderScript` writes them.
+        init?(_ url: URL) {
+            let link = url.absoluteString
+            let tagPrefix = "\(Self.scheme):tag/"
+            if link == "\(Self.scheme):site" {
+                self = .site
+            } else if link.hasPrefix(tagPrefix),
+                let tag = String(link.dropFirst(tagPrefix.count)).removingPercentEncoding
+            {
+                self = .tag(tag)
+            } else {
+                return nil
+            }
+        }
     }
 
     /// What the rendered document contains, from inside the web view. UI tests read it in Debug builds.
@@ -34,6 +59,7 @@ struct MarkdownWebView: UIViewRepresentable {
     let header: Header
     let markdown: String
     let remoteImages: Bool
+    var onFilter: (FilterTarget) -> Void = { _ in }
     var onReport: (Report) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -52,6 +78,7 @@ struct MarkdownWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {
+        context.coordinator.onFilter = onFilter
         let document = Coordinator.Document(header: header, markdown: markdown, remoteImages: remoteImages)
         guard context.coordinator.document != document else { return }
         context.coordinator.document = document
@@ -77,7 +104,9 @@ struct MarkdownWebView: UIViewRepresentable {
         body { font: -apple-system-body; margin: 0; padding: 16px 16px 48px; line-height: 1.55; overflow-wrap: break-word; }
         header h1 { font: -apple-system-title1; font-weight: 700; margin: 0 0 6px; }
         header p { color: var(--muted); margin: 0 0 4px; font-size: 0.9em; }
-        header .tags span { display: inline-block; border: 1px solid var(--rule); border-radius: 999px; padding: 0 8px; margin: 0 4px 4px 0; font-size: 0.85em; }
+        header a { text-decoration: none; }
+        header .tags { margin: 8px 0 4px; }
+        header .tags a { display: inline-block; border: 1px solid var(--rule); border-radius: 999px; padding: 3px 12px; margin: 0 6px 6px 0; }
         header .note { font-style: italic; }
         header { border-bottom: 1px solid var(--rule); padding-bottom: 12px; margin-bottom: 16px; }
         img { max-width: 100%; height: auto; }
@@ -102,6 +131,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
         var document: Document?
         var onReport: (Report) -> Void = { _ in }
+        var onFilter: (FilterTarget) -> Void = { _ in }
 
         /// `render.iife.js` from the app bundle, loaded once.
         static let renderer: String? = Bundle.main.url(forResource: "render.iife", withExtension: "js")
@@ -111,8 +141,8 @@ struct MarkdownWebView: UIViewRepresentable {
             guard let document, let renderer = Self.renderer else { return }
             let arguments: [String: Any] = [
                 "markdown": document.markdown, "remoteImages": document.remoteImages,
-                "title": document.header.title, "byline": document.header.byline, "tags": document.header.tags,
-                "note": document.header.note ?? "",
+                "title": document.header.title, "site": document.header.site, "byline": document.header.byline,
+                "tags": document.header.tags, "note": document.header.note ?? "",
             ]
             Task {
                 // The renderer defines globalThis.SatchelRender in this world on first use.
@@ -146,11 +176,12 @@ struct MarkdownWebView: UIViewRepresentable {
               header.appendChild(el);
               return el;
             };
+            const filterLink = (text, target) =>
+              Object.assign(document.createElement('a'), { textContent: text, href: '\(FilterTarget.scheme):' + target });
             add('h1', title);
-            if (byline) add('p', byline);
+            add('p', '').append(filterLink(site, 'site'), byline ? ' · ' + byline : '');
             if (tags.length) {
-              const row = add('p', '', 'tags');
-              for (const tag of tags) row.appendChild(Object.assign(document.createElement('span'), { textContent: tag }));
+              add('p', '', 'tags').append(...tags.map((tag) => filterLink(tag, 'tag/' + encodeURIComponent(tag))));
             }
             if (note) add('p', note, 'note');
             globalThis.__violations = 0;
@@ -182,7 +213,11 @@ struct MarkdownWebView: UIViewRepresentable {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
             // The shell itself (loaded with no base URL), and jumps to footnotes within it.
             if url.scheme == "about" { return decisionHandler(.allow) }
-            if action.navigationType == .linkActivated, ["http", "https", "mailto"].contains(url.scheme?.lowercased()) {
+            if action.navigationType == .linkActivated, let target = FilterTarget(url) {
+                onFilter(target)
+            } else if action.navigationType == .linkActivated,
+                ["http", "https", "mailto"].contains(url.scheme?.lowercased())
+            {
                 UIApplication.shared.open(url)
             }
             decisionHandler(.cancel)

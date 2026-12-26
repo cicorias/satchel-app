@@ -39,7 +39,8 @@ struct ItemDetailView: View {
     @ViewBuilder private var content: some View {
         if item.kind == .page, let body_ {
             MarkdownWebView(
-                header: header, markdown: body_, remoteImages: loadImages || library.loadsRemoteImages
+                header: header, markdown: body_, remoteImages: loadImages || library.loadsRemoteImages,
+                onFilter: filter
             ) { report = $0 }
             .ignoresSafeArea(edges: .bottom)
             #if DEBUG
@@ -65,10 +66,14 @@ struct ItemDetailView: View {
                         .accessibilityHidden(true)
                     }
                     Text(item.title).font(.title.bold())
-                    Text(header.byline).font(.subheadline).foregroundStyle(.secondary)
-                    if !item.tags.isEmpty {
-                        Text(item.tags.joined(separator: ", ")).font(.subheadline)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Button(header.site) { filter(.site) }
+                            .accessibilityHint("Shows only this site")
+                            .accessibilityIdentifier("detail-site")
+                        Text(header.byline).foregroundStyle(.secondary)
                     }
+                    .font(.subheadline)
+                    if !item.tags.isEmpty { tags }
                     if let note = item.note { Text(note).italic() }
                     Divider()
                     if let description = item.description {
@@ -86,6 +91,31 @@ struct ItemDetailView: View {
                 .padding()
             }
         }
+    }
+
+    private var tags: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(item.tags, id: \.self) { tag in
+                    Button(tag) { filter(.tag(tag)) }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .accessibilityHint("Adds this tag to the filter")
+                        .accessibilityIdentifier("detail-tag-\(tag)")
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .font(.subheadline)
+    }
+
+    /// Narrows the library to the tapped tag or site, and goes back to it.
+    private func filter(_ target: MarkdownWebView.FilterTarget) {
+        switch target {
+        case .tag(let tag): library.filter(tag: tag)
+        case .site: library.filter(siteOf: item)
+        }
+        dismiss()
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -137,14 +167,15 @@ struct ItemDetailView: View {
     }
 
     private var header: MarkdownWebView.Header {
-        var parts = [item.siteName ?? URL(string: item.url)?.host() ?? item.url]
+        var parts: [String] = []
         if let author = item.author { parts.append(author) }
         if let date = Self.date(item.createdAt) {
             parts.append("Saved \(date.formatted(date: .abbreviated, time: .omitted))")
         }
         if let page = item.page { parts.append("\(page.readingMinutes) min read") }
         return MarkdownWebView.Header(
-            title: item.title, byline: parts.joined(separator: " · "), tags: item.tags, note: item.note)
+            title: item.title, site: item.siteName ?? URL(string: item.url)?.host() ?? item.url,
+            byline: parts.joined(separator: " · "), tags: item.tags, note: item.note)
     }
 
     private func prepare() async {

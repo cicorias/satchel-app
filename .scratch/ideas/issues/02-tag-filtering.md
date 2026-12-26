@@ -1,6 +1,6 @@
 # Tag filtering in the library
 
-Status: needs-triage
+Status: claimed
 Type: prototype
 Blocked by: -
 
@@ -37,5 +37,22 @@ Filter the library by one or more tags combined with free-text search. This exte
 
 - The same filter rules should apply in the extension's library manager (idea 3). Define the rules once, in `packages/model` or alongside it, and run them on iOS through JavaScriptCore (ADR-0020).
 - Saved filters ("smart collections") are a separate idea (5).
+
+## Prototype answers
+
+Prototype: https://claude.ai/artifact/Y1nPA6Y5AZsaaCbhYd97v9 (layouts A and B side by side; private to the user). Built as A on 2026-12-26, pending the user's review.
+
+- **One bar or two rows:** one bar (A). Facet chips are dark and square, tag chips round and tinted, so they read apart. B's second row cost list height even when only tags were in use.
+- **A search with no matches:** the selection stays, and a button shows what the text finds without the filters.
+- **Untagged and tags:** no special case. The counts disable whichever choice would leave nothing.
+- **Filter state:** survives opening an item. A relaunch starts clean.
+
+## Answer
+
+- **Rules:** `filterLibrary` in `packages/model/src/filter.ts`, run on iOS through `SatchelModel.filter` (ADR-0020). Text search stays in each client; the filter narrows what it found. Vectors in `fixtures/model/vectors/filter.json`.
+- **Sites** are hosts (`siteOf`), since site names can be missing or shared.
+- **Dates** use `createdAt`. "This week" and "this month" are calendar periods, worked out by the client.
+- **iPhone:** `FilterBar` (chips), `FilterSheet` (facets with counts), tappable tags and sites on rows and in the detail view. The filter button is in the navigation bar, because SwiftUI has no place for it beside the search field.
+- **Not done here:** the extension's library page (idea 3) uses the same rules.
 
 ## Comments

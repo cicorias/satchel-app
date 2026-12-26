@@ -2,11 +2,12 @@ import SatchelKit
 import SwiftUI
 
 /// The library (FR-7, spec §9.2.4): saved items, newest first, with search (FTS5 over title, description, site, tags,
-/// and body), filters by kind and tag, and each item's sync state (FR-8). Swipe to delete, pull to sync, tap for the
-/// detail view.
+/// and body), filters by tag, kind, site, and date, and each item's sync state (FR-8). Swipe to delete, pull to sync,
+/// tap for the detail view, or tap a row's tag or site to filter by it.
 struct LibraryView: View {
     @State private var model = LibraryModel()
     @State private var showingSettings = false
+    @State private var showingFilters = false
 
     var body: some View {
         NavigationStack {
@@ -14,23 +15,36 @@ struct LibraryView: View {
                 if let error = model.error {
                     ContentUnavailableView(
                         "Library unavailable", systemImage: "exclamationmark.triangle", description: Text(error))
-                } else if model.items.isEmpty && model.query == .init() {
+                } else if model.items.isEmpty && !model.query.isNarrowed {
                     ContentUnavailableView {
                         Label("Nothing saved yet", systemImage: "bookmark")
                     } description: {
                         Text("Share a link from any app to save it here.")
                     }
-                } else if model.items.isEmpty {
+                } else if model.items.isEmpty && model.query.selection.isEmpty {
                     ContentUnavailableView.search(text: model.query.text)
+                } else if model.items.isEmpty {
+                    noMatches
                 } else {
                     list
                 }
             }
+            .safeAreaBar(edge: .top) { FilterBar(model: model) }
             .navigationTitle("Library")
-            .searchable(text: $model.query.text, prompt: "Search titles, tags, and text")
+            .navigationSubtitle(model.query.isNarrowed ? Self.saves(model.items.count) : "")
+            // Always at the top, so the filter bar sits right under it.
+            .searchable(
+                text: $model.query.text, placement: .navigationBarDrawer(displayMode: .always),
+                prompt: "Search titles, tags, and text"
+            )
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { filterMenu }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button(
+                        "Filter",
+                        systemImage: model.query.selection.hasFacets
+                            ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
+                    ) { showingFilters = true }
+                    .accessibilityIdentifier("filter")
                     Button("Settings", systemImage: "gearshape") { showingSettings = true }
                 }
             }
@@ -44,6 +58,9 @@ struct LibraryView: View {
             .sheet(isPresented: $showingSettings) {
                 SettingsView(model: model)
             }
+            .sheet(isPresented: $showingFilters) {
+                FilterSheet(model: model)
+            }
             .fullScreenCover(isPresented: $model.showingOnboarding) {
                 OnboardingView(status: model.syncStatus) { model.finishOnboarding() }
             }
@@ -56,7 +73,10 @@ struct LibraryView: View {
         List {
             ForEach(model.items) { item in
                 NavigationLink(value: item.id) {
-                    ItemRow(item: item, state: model.unsent[item.id], showsImage: model.loadsRemoteImages)
+                    ItemRow(
+                        item: item, state: model.unsent[item.id], showsImage: model.loadsRemoteImages,
+                        selection: model.query.selection, onTag: { model.filter(tag: $0) },
+                        onSite: { model.filter(siteOf: item) })
                 }
             }
             .onDelete { offsets in
@@ -74,25 +94,25 @@ struct LibraryView: View {
         .accessibilityIdentifier("library-list")
     }
 
-    private var filterMenu: some View {
-        Menu {
-            Picker("Kind", selection: $model.query.kind) {
-                ForEach(LibraryModel.KindFilter.allCases) { Text($0.title).tag($0) }
+    /// The filters stay when the text matches nothing under them, with a way out that keeps the text.
+    private var noMatches: some View {
+        ContentUnavailableView {
+            Label("No Matches", systemImage: "magnifyingglass")
+        } description: {
+            Text(
+                model.query.isSearching
+                    ? "Nothing with these filters matches “\(model.query.text)”."
+                    : "Nothing in your library matches these filters.")
+        } actions: {
+            if model.foundCount > 0 {
+                Button("Show \(Self.saves(model.foundCount)) without filters") { model.query.selection.clear() }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("clear-filters")
             }
-            if !model.tags.isEmpty {
-                Picker("Tag", selection: $model.query.tag) {
-                    Text("Any tag").tag(String?.none)
-                    ForEach(model.tags, id: \.self) { Text($0).tag(Optional($0)) }
-                }
-            }
-        } label: {
-            Label(
-                "Filter",
-                systemImage: model.query.isFiltered
-                    ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
         }
-        .accessibilityIdentifier("filter")
     }
+
+    static func saves(_ count: Int) -> String { count == 1 ? "1 save" : "\(count) saves" }
 }
 
 private struct ItemRow: View {
@@ -100,6 +120,9 @@ private struct ItemRow: View {
     let state: OutboxState?
     /// Remote images are on (spec §11), so the item's preview image may be fetched from its site.
     let showsImage: Bool
+    let selection: LibrarySelection
+    let onTag: (String) -> Void
+    let onSite: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -124,13 +147,28 @@ private struct ItemRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(item.title).font(.headline).lineLimit(2)
             HStack(spacing: 6) {
-                Text(item.siteName ?? URL(string: item.url)?.host() ?? item.url)
+                Button(item.siteName ?? URL(string: item.url)?.host() ?? item.url, action: onSite)
+                    .accessibilityHint("Shows only this site")
                 if let page = item.page { Text("· page, \(page.readingMinutes) min") }
                 if item.metadataStatus == .pending { Text("· details pending") }
                 if item.metadataStatus == .failed { Text("· details unavailable") }
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            .lineLimit(1)
+            if !item.tags.isEmpty {
+                HStack(spacing: 12) {
+                    // A row has space for about this many; the detail view shows them all.
+                    ForEach(item.tags.prefix(4), id: \.self) { tag in
+                        Button(tag) { onTag(tag) }
+                            .fontWeight(selection.tags.contains(tag) ? .semibold : .regular)
+                            .accessibilityHint("Adds this tag to the filter")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.tint)
+                .lineLimit(1)
+            }
             if let state {
                 Label(
                     state == .failed ? "Not synced yet" : "Waiting to sync",
@@ -140,6 +178,8 @@ private struct ItemRow: View {
                 .foregroundStyle(.orange)
             }
         }
+        // Lets the site and tags take their own taps inside the row's link.
+        .buttonStyle(.borderless)
     }
 }
 

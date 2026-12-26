@@ -97,7 +97,7 @@ Priority: **P0** = required for v1, **P1** = should have in v1, **P2** = later p
 | FR-4 | Save from the iOS share sheet. From Safari, both link and page modes are available. From other apps (URL only), link mode with deferred enrichment. | P0 |
 | FR-5 | Optional tags and a short note at save time. One-tap save without them must also work. | P0 |
 | FR-6 | Dedupe by normalized URL. Re-saving the same URL updates the existing Item: link → page upgrades it; page → page asks before replacing the saved copy. | P0 |
-| FR-7 | Library view on every platform: list (newest first), client-side search over title, description, site, tags, and body; open the original URL; view rendered Markdown; copy Markdown; export `.md`; delete. | P0 |
+| FR-7 | Library view on every platform: list (newest first), client-side search over title, description, site, tags, and body, narrowed by any number of tags; open the original URL; view rendered Markdown; copy Markdown; export `.md`; delete. | P0 |
 | FR-8 | Offline tolerance: saves go to an outbox and sync when possible. The UI shows pending state. | P0 |
 | FR-9 | Save a link target from the context menu (right-click a link) without visiting it; enrich later. | P1 |
 | FR-10 | Save only the current text selection, as a page-type Item with `selection: true`. | P1 |
@@ -571,7 +571,7 @@ The App Group `group.com.cedarlogic.satchel` shares the SQLite database and sett
 
 - **Sync:** CKSyncEngine against the `Library` zone, mapping records to and from the `SatchelKit` model. Drains the outbox on launch, on foreground, and from a `BGAppRefreshTask`. Registers for CloudKit push notifications to receive remote changes promptly.
 - **Enrichment:** for `pending` Items, load the URL in a hidden `WKWebView`, inject the capture IIFE, call `captureLink`, and merge the result. Rate-limit requests and skip enrichment on cellular when Low Data Mode is on.
-- **Library UI:** list with search (SQLite FTS5), filters by tag and kind, a detail view rendering Markdown through the shared renderer in a `WKWebView`, share and export, delete, and open in Safari.
+- **Library UI:** list with search (SQLite FTS5), filters by tag, kind, site, date saved, and untagged (all of them ANDed, by the shared rules in `packages/model/src/filter.ts`), a detail view rendering Markdown through the shared renderer in a `WKWebView`, share and export, delete, and open in Safari.
 - **Onboarding:** explain how to enable the Safari extension on iOS and macOS, show iCloud account status, and explain what happens when iCloud is unavailable (saves queue locally until it returns).
 - **macOS app:** the same SwiftUI views in a sidebar layout. It exists primarily because a Safari extension must ship inside an app.
 
