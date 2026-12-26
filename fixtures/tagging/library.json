@@ -1,0 +1,604 @@
+[
+  {
+    "url": "https://github.example/apple-samples/swift-syntax-tools",
+    "title": "swift-syntax-tools: Libraries for parsing and generating Swift source",
+    "description": "A set of Swift libraries for parsing, inspecting, and transforming source code.",
+    "siteName": "GitHub",
+    "tags": [
+      "swift",
+      "tools"
+    ]
+  },
+  {
+    "url": "https://github.example/ferncroft/tidepool",
+    "title": "GitHub - ferncroft/tidepool: A tiny tide-table generator",
+    "description": "A tiny tide-table generator for harbour masters and kayakers.",
+    "siteName": "GitHub",
+    "tags": [
+      "tools",
+      "kayaking"
+    ]
+  },
+  {
+    "url": "https://github.example/oss-labs/wal-explorer",
+    "title": "wal-explorer: Inspect SQLite write-ahead logs",
+    "description": "Browse frames and checkpoints of a SQLite WAL file from the terminal.",
+    "siteName": "GitHub",
+    "tags": [
+      "sqlite",
+      "tools"
+    ]
+  },
+  {
+    "url": "https://github.example/quillworks/mdlint-rs",
+    "title": "mdlint-rs: A fast Markdown linter",
+    "description": "Checks Markdown files for style problems. Written in Rust.",
+    "siteName": "GitHub",
+    "tags": [
+      "rust",
+      "markdown",
+      "tools"
+    ]
+  },
+  {
+    "url": "https://github.example/nimbus/kube-tidy",
+    "title": "kube-tidy: find unused Kubernetes resources",
+    "description": "A CLI that lists config maps, secrets, and volumes nothing references.",
+    "siteName": "GitHub",
+    "tags": [
+      "kubernetes",
+      "tools"
+    ]
+  },
+  {
+    "url": "https://github.example/lattice/embedding-bench",
+    "title": "embedding-bench: compare text embedding models",
+    "description": "Benchmarks for retrieval and clustering across open embedding models.",
+    "siteName": "GitHub",
+    "tags": [
+      "ai",
+      "tools"
+    ]
+  },
+  {
+    "url": "https://developer.apple.example/documentation/cloudkit/cksyncengine",
+    "title": "CKSyncEngine | Apple Developer Documentation",
+    "description": "An object that manages the synchronization of local and remote record data.",
+    "siteName": "Apple Developer Documentation",
+    "tags": [
+      "cloudkit",
+      "swift",
+      "ios"
+    ]
+  },
+  {
+    "url": "https://developer.apple.example/documentation/swiftui/observable",
+    "title": "Migrating to the Observable macro",
+    "description": "Update your existing app to use the new observation tools in Swift.",
+    "siteName": "Apple Developer Documentation",
+    "tags": [
+      "swift",
+      "swiftui",
+      "ios"
+    ]
+  },
+  {
+    "url": "https://developer.apple.example/documentation/naturallanguage/nltagger",
+    "title": "NLTagger | Apple Developer Documentation",
+    "description": "A tagger that analyzes natural language text.",
+    "siteName": "Apple Developer Documentation",
+    "tags": [
+      "swift",
+      "ios"
+    ]
+  },
+  {
+    "url": "https://developer.apple.example/documentation/safariservices/creating-an-extension",
+    "title": "Creating a Safari web extension",
+    "description": "Build an extension that works in Safari on iPhone, iPad, and Mac.",
+    "siteName": "Apple Developer Documentation",
+    "tags": [
+      "safari",
+      "ios"
+    ]
+  },
+  {
+    "url": "https://developer.apple.example/videos/play/meet-swiftdata",
+    "title": "Meet SwiftData",
+    "description": "SwiftData is a persistence framework for expressive, declarative data modeling.",
+    "siteName": "Apple Developer",
+    "tags": [
+      "swift",
+      "ios",
+      "database"
+    ]
+  },
+  {
+    "url": "https://swiftnotes.example/2026/03/actors-in-practice",
+    "title": "Actors in practice: what strict concurrency taught us",
+    "description": "Moving a 200k-line app to Swift 6 language mode, one module at a time.",
+    "siteName": "Swift Notes",
+    "tags": [
+      "swift",
+      "concurrency"
+    ]
+  },
+  {
+    "url": "https://swiftnotes.example/2026/05/sendable-explained",
+    "title": "Sendable, explained without the jargon",
+    "description": "Why the compiler complains, and the three fixes that cover most cases.",
+    "siteName": "Swift Notes",
+    "tags": [
+      "swift",
+      "concurrency"
+    ]
+  },
+  {
+    "url": "https://swiftnotes.example/2026/07/grdb-observation",
+    "title": "Observing a database from SwiftUI with GRDB",
+    "description": "Keep your views up to date with SQLite value observation.",
+    "siteName": "Swift Notes",
+    "tags": [
+      "swift",
+      "sqlite",
+      "swiftui"
+    ]
+  },
+  {
+    "url": "https://swiftnotes.example/2026/08/share-extension-memory",
+    "title": "Staying under the memory limit in a share extension",
+    "description": "What we learned profiling an iOS extension that kept getting killed.",
+    "siteName": "Swift Notes",
+    "tags": [
+      "swift",
+      "ios",
+      "performance"
+    ]
+  },
+  {
+    "url": "https://sqlite-field-notes.example/wal-mode",
+    "title": "How WAL mode actually works",
+    "description": "Readers don't block writers, and writers don't block readers. Here's the file format that makes it so.",
+    "siteName": "SQLite Field Notes",
+    "tags": [
+      "sqlite",
+      "database"
+    ]
+  },
+  {
+    "url": "https://sqlite-field-notes.example/fts5-tokenizers",
+    "title": "Choosing an FTS5 tokenizer",
+    "description": "Porter, trigram, and unicode61 compared on real search queries.",
+    "siteName": "SQLite Field Notes",
+    "tags": [
+      "sqlite",
+      "search"
+    ]
+  },
+  {
+    "url": "https://pgdeepdive.example/vacuum",
+    "title": "Everything you wanted to know about VACUUM",
+    "description": "Bloat, freezing, and tuning autovacuum on a busy Postgres server.",
+    "siteName": "Postgres Deep Dive",
+    "tags": [
+      "postgres",
+      "database",
+      "performance"
+    ]
+  },
+  {
+    "url": "https://pgdeepdive.example/index-only-scans",
+    "title": "Index-only scans and the visibility map",
+    "description": "Why your covering index still hits the heap.",
+    "siteName": "Postgres Deep Dive",
+    "tags": [
+      "postgres",
+      "database",
+      "performance"
+    ]
+  },
+  {
+    "url": "https://news.ycombinator.example/item?id=41200001",
+    "title": "Ask HN: What are you self-hosting in 2026?",
+    "siteName": "Hacker News",
+    "tags": [
+      "self-hosting"
+    ]
+  },
+  {
+    "url": "https://homelabber.example/mini-pc-cluster",
+    "title": "A quiet three-node cluster for the closet",
+    "description": "Mini PCs, k3s, and 35 watts at idle.",
+    "siteName": "The Homelabber",
+    "tags": [
+      "self-hosting",
+      "kubernetes",
+      "hardware"
+    ]
+  },
+  {
+    "url": "https://homelabber.example/backup-321",
+    "title": "A 3-2-1 backup plan you will actually follow",
+    "description": "Restic, an off-site drive, and one calendar reminder.",
+    "siteName": "The Homelabber",
+    "tags": [
+      "self-hosting",
+      "backup"
+    ]
+  },
+  {
+    "url": "https://homelabber.example/reverse-proxy",
+    "title": "Picking a reverse proxy for home services",
+    "description": "Caddy, Traefik, and nginx with automatic certificates.",
+    "siteName": "The Homelabber",
+    "tags": [
+      "self-hosting",
+      "networking"
+    ]
+  },
+  {
+    "url": "https://arxiv.example/abs/2603.01234",
+    "title": "Small Language Models are Good Tool Users",
+    "description": "We show that 3B-parameter models match larger ones on constrained function calling.",
+    "siteName": "arXiv.org",
+    "tags": [
+      "ai",
+      "research"
+    ]
+  },
+  {
+    "url": "https://arxiv.example/abs/2605.04321",
+    "title": "Retrieval Without Regret: Calibrated RAG for Long Documents",
+    "description": "A calibration method that lets a generator abstain when retrieved passages are weak.",
+    "siteName": "arXiv.org",
+    "tags": [
+      "ai",
+      "research"
+    ]
+  },
+  {
+    "url": "https://arxiv.example/abs/2607.09876",
+    "title": "On-Device Personalization with Low-Rank Adapters",
+    "description": "Training adapters on phones in under a minute with no server.",
+    "siteName": "arXiv.org",
+    "tags": [
+      "ai",
+      "research",
+      "mobile"
+    ]
+  },
+  {
+    "url": "https://simonsays.example/2026/prompt-injection",
+    "title": "Prompt injection still isn't solved",
+    "description": "Two more years of agents reading untrusted web pages, and what we can do about it.",
+    "siteName": "Simon Says",
+    "tags": [
+      "ai",
+      "security"
+    ]
+  },
+  {
+    "url": "https://simonsays.example/2026/local-models",
+    "title": "Running local models on a laptop",
+    "description": "Which open-weight models are worth the disk space this month.",
+    "siteName": "Simon Says",
+    "tags": [
+      "ai",
+      "tools"
+    ]
+  },
+  {
+    "url": "https://cryptokitchen.example/passkeys",
+    "title": "Passkeys, step by step",
+    "description": "What your browser and phone actually exchange when you sign in without a password.",
+    "siteName": "Crypto Kitchen",
+    "tags": [
+      "security",
+      "authentication"
+    ]
+  },
+  {
+    "url": "https://cryptokitchen.example/oauth-device-flow",
+    "title": "The OAuth device flow and its phishing problem",
+    "description": "Convenient for TVs, convenient for attackers.",
+    "siteName": "Crypto Kitchen",
+    "tags": [
+      "security",
+      "authentication"
+    ]
+  },
+  {
+    "url": "https://cedarlog.example/build-times",
+    "title": "How We Cut Build Times in Half",
+    "description": "Caching, parallelism, and dependency changes that took our CI from 22 minutes to 11.",
+    "siteName": "The Cedar Log",
+    "tags": [
+      "ci",
+      "performance"
+    ]
+  },
+  {
+    "url": "https://cedarlog.example/flaky-tests",
+    "title": "Quarantining flaky tests without hiding bugs",
+    "description": "A policy for unreliable tests that the whole team can live with.",
+    "siteName": "The Cedar Log",
+    "tags": [
+      "ci",
+      "testing"
+    ]
+  },
+  {
+    "url": "https://medium.example/@saskia/on-call",
+    "title": "What a year of on-call taught our team",
+    "description": "Fewer pages, shorter incidents, and three habits that made the rotation bearable.",
+    "siteName": "Medium",
+    "tags": [
+      "devops",
+      "management"
+    ]
+  },
+  {
+    "url": "https://medium.example/@tomas/one-on-ones",
+    "title": "One-on-ones that aren't status meetings",
+    "description": "Questions I ask every engineer I manage.",
+    "siteName": "Medium",
+    "tags": [
+      "management"
+    ]
+  },
+  {
+    "url": "https://staffletters.example/writing-strategy",
+    "title": "Writing an engineering strategy people read",
+    "description": "Diagnosis, policy, and actions in two pages.",
+    "siteName": "Staff Letters",
+    "tags": [
+      "management",
+      "writing"
+    ]
+  },
+  {
+    "url": "https://staffletters.example/design-docs",
+    "title": "Design docs that survive contact with reviewers",
+    "description": "A template and three worked examples.",
+    "siteName": "Staff Letters",
+    "tags": [
+      "writing",
+      "architecture"
+    ]
+  },
+  {
+    "url": "https://evergreen-ts.example/satisfies",
+    "title": "When to reach for satisfies in TypeScript",
+    "description": "Check a value against a type without widening it.",
+    "siteName": "Evergreen TS",
+    "tags": [
+      "typescript"
+    ]
+  },
+  {
+    "url": "https://evergreen-ts.example/result-types",
+    "title": "Errors as values in TypeScript",
+    "description": "A small Result type and when it beats exceptions.",
+    "siteName": "Evergreen TS",
+    "tags": [
+      "typescript",
+      "architecture"
+    ]
+  },
+  {
+    "url": "https://webweekly.example/view-transitions",
+    "title": "Cross-document view transitions, today",
+    "description": "Smooth page changes with a few lines of CSS.",
+    "siteName": "Web Weekly",
+    "tags": [
+      "css",
+      "web"
+    ]
+  },
+  {
+    "url": "https://webweekly.example/popover",
+    "title": "The popover attribute replaces your tooltip library",
+    "description": "Light dismiss, focus handling, and top layer for free in HTML.",
+    "siteName": "Web Weekly",
+    "tags": [
+      "web",
+      "html"
+    ]
+  },
+  {
+    "url": "https://webweekly.example/extension-mv3",
+    "title": "Shipping one browser extension to three stores",
+    "description": "Manifest V3 differences between Chrome, Edge, and Safari.",
+    "siteName": "Web Weekly",
+    "tags": [
+      "web",
+      "browser-extensions",
+      "safari"
+    ]
+  },
+  {
+    "url": "https://saltandember.example/recipes/brown-butter-oat-scones",
+    "title": "Brown Butter Oat Scones",
+    "description": "Nutty, crisp-edged scones with toasted oats and a maple glaze.",
+    "siteName": "Salt & Ember",
+    "tags": [
+      "recipes",
+      "baking"
+    ]
+  },
+  {
+    "url": "https://saltandember.example/recipes/weeknight-dal",
+    "title": "Weeknight Red Lentil Dal",
+    "description": "One pot, thirty minutes, and mostly pantry staples.",
+    "siteName": "Salt & Ember",
+    "tags": [
+      "recipes",
+      "vegetarian"
+    ]
+  },
+  {
+    "url": "https://saltandember.example/recipes/sheet-pan-chicken",
+    "title": "Sheet-Pan Harissa Chicken",
+    "description": "Crisp thighs and roasted carrots on one tray.",
+    "siteName": "Salt & Ember",
+    "tags": [
+      "recipes"
+    ]
+  },
+  {
+    "url": "https://crumbandcrust.example/sourdough-schedule",
+    "title": "A sourdough schedule for people with jobs",
+    "description": "Mix on Friday night, bake on Sunday morning.",
+    "siteName": "Crumb & Crust",
+    "tags": [
+      "baking",
+      "sourdough"
+    ]
+  },
+  {
+    "url": "https://crumbandcrust.example/starter-revival",
+    "title": "Reviving a neglected starter",
+    "description": "Three feedings are usually enough.",
+    "siteName": "Crumb & Crust",
+    "tags": [
+      "baking",
+      "sourdough"
+    ]
+  },
+  {
+    "url": "https://slowtrails.example/autumn-on-the-ridgeway",
+    "title": "Autumn on the Ridgeway, in twelve photographs",
+    "description": "Three days, forty miles, and more mud than seemed reasonable.",
+    "siteName": "Slow Trails",
+    "tags": [
+      "hiking",
+      "photography"
+    ]
+  },
+  {
+    "url": "https://slowtrails.example/ultralight-kit",
+    "title": "My three-season kit under 5 kg",
+    "description": "What I carry, what I stopped carrying, and what I regret.",
+    "siteName": "Slow Trails",
+    "tags": [
+      "hiking",
+      "gear"
+    ]
+  },
+  {
+    "url": "https://slowtrails.example/hut-to-hut-dolomites",
+    "title": "Hut to hut in the Dolomites",
+    "description": "A six-day route with booking tips.",
+    "siteName": "Slow Trails",
+    "tags": [
+      "hiking",
+      "travel",
+      "italy"
+    ]
+  },
+  {
+    "url": "https://paddleforum.example/t/spring-river-levels",
+    "title": "Reading river levels in spring",
+    "description": "Gauges, snowmelt, and when to stay home.",
+    "siteName": "Paddle Forum",
+    "tags": [
+      "kayaking"
+    ]
+  },
+  {
+    "url": "https://paddleforum.example/t/drysuit-repair",
+    "title": "Repairing a drysuit gasket yourself",
+    "description": "Latex, glue, and patience.",
+    "siteName": "Paddle Forum",
+    "tags": [
+      "kayaking",
+      "gear"
+    ]
+  },
+  {
+    "url": "https://wayfarer.example/kyoto-in-november",
+    "title": "Kyoto in November without the crowds",
+    "description": "Early trains, quiet temples, and a bookshop crawl.",
+    "siteName": "Wayfarer",
+    "tags": [
+      "travel",
+      "japan"
+    ]
+  },
+  {
+    "url": "https://wayfarer.example/night-trains-europe",
+    "title": "Europe's night trains, mapped",
+    "description": "Every sleeper route running this winter.",
+    "siteName": "Wayfarer",
+    "tags": [
+      "travel",
+      "trains"
+    ]
+  },
+  {
+    "url": "https://valleyherald.example/news/library-late-fees",
+    "title": "County libraries end late fees after pilot year",
+    "description": "Overdue fines are gone for good at all eleven branches.",
+    "siteName": "The Valley Herald",
+    "tags": [
+      "news",
+      "libraries"
+    ]
+  },
+  {
+    "url": "https://valleyherald.example/news/bridge-reopens",
+    "title": "Harbour bridge reopens after two-year restoration",
+    "description": "Crowds gathered on Saturday as the 19th-century bridge reopened.",
+    "siteName": "The Valley Herald",
+    "tags": [
+      "news"
+    ]
+  },
+  {
+    "url": "https://tidewater.example/p/economics-of-ferries",
+    "title": "The quiet economics of ferries",
+    "description": "Why the boats that cost the most to run are the ones a coastline can least afford to lose.",
+    "siteName": "Tidewater Letters",
+    "tags": [
+      "economics",
+      "transport"
+    ]
+  },
+  {
+    "url": "https://tidewater.example/p/container-math",
+    "title": "The arithmetic of a container ship",
+    "description": "How a 24,000-box vessel makes and loses money.",
+    "siteName": "Tidewater Letters",
+    "tags": [
+      "economics",
+      "transport"
+    ]
+  },
+  {
+    "url": "https://allotment.example/winter-pruning",
+    "title": "Winter pruning for beginners",
+    "description": "When to cut, where to cut, and which shrubs to leave alone until spring.",
+    "siteName": "The Allotment Almanac",
+    "tags": [
+      "gardening"
+    ]
+  },
+  {
+    "url": "https://allotment.example/no-dig-beds",
+    "title": "Starting a no-dig bed in one afternoon",
+    "description": "Cardboard, compost, and no spade.",
+    "siteName": "The Allotment Almanac",
+    "tags": [
+      "gardening"
+    ]
+  },
+  {
+    "url": "https://shutterlog.example/film-in-2026",
+    "title": "Shooting film in 2026",
+    "description": "What still gets developed, and where.",
+    "siteName": "Shutter Log",
+    "tags": [
+      "photography"
+    ]
+  }
+]

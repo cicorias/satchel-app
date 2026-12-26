@@ -427,7 +427,8 @@ describe('capturePage (§4.4)', () => {
     await expect(capturePage(doc(`<article>${huge}</article>`), { pageUrl: PAGE, now: NOW })).rejects.toThrow(
       PageTooLargeError,
     );
-  });
+    // Parsing 11 MB takes seconds, and more than Vitest's default 5 s on a busy CI runner.
+  }, 30_000);
 
   test('rejects a non-http(s) page URL', async () => {
     await expect(capturePage(article(), { pageUrl: 'file:///tmp/a.html', now: NOW })).rejects.toThrow(

@@ -186,6 +186,20 @@ public final class Store: Sendable {
         try await pool.read { db in try Self.fetchTags(db, prefix: prefix, limit: limit) }
     }
 
+    /// The tagged items saved most recently, newest first: what `TagLibrary` learns from.
+    public func taggedItems(limit: Int = 1_000) async throws -> [Item] {
+        try await pool.read { db in
+            try String.fetchAll(
+                db,
+                sql: """
+                    SELECT json FROM items WHERE id IN (SELECT itemID FROM itemTags)
+                    ORDER BY createdTime DESC, seq DESC LIMIT ?
+                    """,
+                arguments: [limit]
+            ).map(Self.decodeItem)
+        }
+    }
+
     /// Every tag in use, most used first, then fresh values after every change, including other processes'.
     public func observeTags() -> some AsyncSequence<[String], any Error> & Sendable {
         ValueObservation.tracking { db in try Self.fetchTags(db, prefix: nil, limit: nil) }

@@ -13,6 +13,15 @@ export type SaveResult =
   | { status: 'confirm-replace' }
   | { status: 'error'; message: string; code?: string };
 
+/** A tag suggested for a page. `isNew`: no saved item has it yet. */
+export interface TagSuggestion {
+  tag: string;
+  isNew: boolean;
+}
+
+/** What tags are suggested from. */
+export type PageSummary = Pick<Item, 'url' | 'title' | 'description' | 'siteName'>;
+
 export interface PlatformAdapter {
   /** The client ID saves from this browser carry. */
   readonly client: ClientId;
@@ -21,6 +30,8 @@ export interface PlatformAdapter {
   save(captured: CapturedItem, existingPage?: ExistingPage): Promise<SaveResult>;
   /** Known tags, most used first, for autocomplete. */
   tags(prefix?: string): Promise<string[]>;
+  /** Tags that suit this page, best first (ADR-0021). */
+  suggestTags(page: PageSummary): Promise<TagSuggestion[]>;
   /** Whether this URL is already saved. */
   status(url: string): Promise<{ saved: boolean; kind?: ItemKind }>;
 }
