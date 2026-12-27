@@ -96,7 +96,7 @@ The Mac app uses the iPhone app's App IDs, group, and container, so there's noth
    ```sh
    mise run run:mac
    ```
-   The first run registers this Mac with the team and makes Mac profiles for both App IDs. If Xcode reports a missing capability, recheck step 1 of this page.
+   The first run registers this Mac with the team, which uses one of the year's Mac slots, and makes Mac profiles for both App IDs. If Apple says the Program License Agreement was updated, the Account Holder has to accept it at developer.apple.com/account first. If Xcode reports a missing capability, recheck step 1 of this page.
 2. **Allow the App Group** if macOS asks whether Satchel may access data from other apps.
 3. **Turn the extension on.** In the Satchel window, choose **Open Safari Settings…** and select **Satchel**. If it isn't listed, quit Safari and open it again.
 4. Work through "Library page in Safari (Mac)" in [`manual-test-plan.md`](manual-test-plan.md).
