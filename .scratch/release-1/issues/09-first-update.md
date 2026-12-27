@@ -14,7 +14,7 @@ Release 1 shipped build 61 (2026.10.0). This list is what's waiting for the next
 - **Version:** `2026.12.0`, set in `config/app.config.json` and each `package.json`. If the build is cut in January, change it to `2027.1.0` first (ADR-0015).
 - **Fix: one image twice in a row in a saved page** (Phase 3 ticket 08's notes). See the comment below.
 
-**Cut the build only after PRs #34, #35, and #36 are all on `main`.**
+**Cut the build only after PRs #34, #35, and #36 are all on `main`.** Done: see build 79 in the comments.
 
 To ship it: `mise run deploy:ios-archive` and `deploy:ios-upload`, the TestFlight check below, then a new version `2026.12.0` in App Store Connect with the text from `store/app-store/listing.md`. Since release 1, "What's new" and the filter line in the description changed.
 
@@ -33,3 +33,5 @@ To ship it: `mise run deploy:ios-archive` and `deploy:ios-upload`, the TestFligh
 - **Phone and desktop copies:** a page can hold the same image twice and hide one with CSS, which the cloned document doesn't have. `postprocessContent` now keeps one of two identical images in a row. Icons and runs of three or more are left alone.
 
 The article from the original device check wasn't recorded, so that exact page hasn't been re-tested. Items that are already saved keep their body until they're saved again with Replace.
+
+2026-12-26: **submit iPhone build 79**, uploaded from b13d812. It replaces 77, which doesn't have the share sheet fix (PR #40). TestFlight check for that fix: type a tag of your own in the share sheet, and the suggested tags stay. The Mac version is submitted with it, as build 78.
