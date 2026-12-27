@@ -20,3 +20,5 @@ The user asked on 2026-12-26 for both apps to be made ready for publication, and
 - **Nothing is uploaded.** Upload these builds, or check the build number before making new ones: it's the commit count, so an archive from `main` right after the squash merge is also 77.
 
 2026-12-26: the iPhone build 77 is uploaded. App Store Connect refused the Mac build 77 ("Bad CFBundleExecutable … in the nested bundle SatchelSafari"), because the extension's Resources held the iPhone extension's `Info.plist`. `apple/project.yml` leaves it out now, and `mac-archive.sh` checks for it. The Mac build is **78**, so the two platforms have different build numbers, which Apple allows. The user added the macOS platform the same day.
+
+2026-12-26: uploaded, and waiting for the user's TestFlight check and submission: **Mac build 78** and **iPhone build 79**. Xcode's own sign-in is enough to upload (`xcodebuild -exportArchive` with `destination` set to `upload`), so no API key is needed. The Mac has to be unlocked for it.
