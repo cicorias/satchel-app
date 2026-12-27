@@ -76,6 +76,32 @@ done
 sqlite3 apple/build/device-db/satchel.sqlite "SELECT itemID, operation, state, lastError FROM outbox"
 ```
 
+## 6. Library page in Safari (Mac)
+
+Needs the signed Mac app (`mise run run:mac`, [apple.md](apple.md) §6). The page's logic is tested in jsdom and the messages in SatchelKit; these checks cover what only Safari and iCloud can show.
+
+**Open it**
+1. In the Satchel window, both rows are healthy: the extension is on, and the library syncs with iCloud.
+2. In Safari, open an article, click **Satchel** in the toolbar, and choose **Save page**. The popup says it's saved.
+3. Choose **Open library** in the popup. A tab opens with the save at the top of the list. Opening it shows the rendered page.
+
+**Edit**
+1. Change the title, write a note, add a tag, and remove one. Each shows on the row right away.
+2. In CloudKit Console (§4), the record has the new `title`, `note`, and `tags`. Remove the last tag: the record's `tags` is empty.
+3. On an iPhone with a development build and the same iCloud account, the edits appear within about a minute.
+
+**Sync**
+1. Quit Satchel on the Mac and save something on the iPhone. Open the library page again: Satchel starts without coming to the front, and the save appears in the page within about 20 seconds.
+2. Turn Wi-Fi off and edit a note. The page says it will sync later. Turn Wi-Fi on: the message goes away once Satchel has sent it.
+3. Leave the page open and edit the same item on the iPhone. The page updates by itself. Text you're typing isn't replaced.
+
+**The rest**
+1. **Copy Markdown** puts the page's Markdown on the clipboard, and **Export** downloads an `.md` file.
+2. **Delete** asks first, then opens the next save. The record is gone from the Console.
+3. Images in a saved page load only after you ask for them.
+4. Narrow the window: the filters move behind a button, then the list and the save take turns.
+5. Close the Satchel window, then click its Dock icon: the window comes back.
+
 ## Later phases
 
 Safari page saves and the full device acceptance pass get added here in Phase 3 (spec §14).

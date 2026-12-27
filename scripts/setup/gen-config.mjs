@@ -66,6 +66,7 @@ SATCHEL_URL_SCHEME = ${a.urlScheme}
 SATCHEL_CLOUDKIT_ZONE = ${a.cloudKitZone}
 SATCHEL_SITE = ${siteHostPath}
 IPHONEOS_DEPLOYMENT_TARGET = ${a.deploymentTarget.iOS}
+MACOSX_DEPLOYMENT_TARGET = ${a.deploymentTarget.macOS}
 MARKETING_VERSION = ${app.version}
 CURRENT_PROJECT_VERSION = ${buildNumber()}
 DEVELOPMENT_TEAM = ${team}

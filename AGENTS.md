@@ -8,7 +8,7 @@ Satchel saves links and full pages (as Markdown with YAML frontmatter) into stor
 
 ## Current state
 
-The Phase 0 scaffold is in place, and the delivery order is Phase 0 → 1 (capture engine) → 3 (iPhone) → 2 (Chrome/Edge), per ADR-0011. The packages, the extension, and the Apple targets build and test, but they are placeholders. Open work is in `.scratch/` (start with `.scratch/README.md`).
+The Phase 0 scaffold is in place, and the delivery order is Phase 0 → 1 (capture engine) → 3 (iPhone, then the Mac app with the Safari library page) → 2 (Chrome/Edge), per ADR-0011 and ADR-0022. The packages, the extension, and the Apple targets build and test, but they are placeholders. Open work is in `.scratch/` (start with `.scratch/README.md`).
 
 ## Layout
 
@@ -19,8 +19,8 @@ packages/model           Item types, URL normalization, IDs, merge rules (spec �
 packages/capture         capture engine, ESM + IIFE → globalThis.SatchelCapture (spec §4)
 packages/render          markdown-it + DOMPurify, ESM + IIFE → globalThis.SatchelRender
 packages/storage         StorageProvider contract + CloudKit Web Services adapter (spec §8)
-apps/extension           WXT: chrome / edge / safari (MV3), src/entrypoints, src/platform
-apple/project.yml        XcodeGen; Satchel (app), SatchelShare, SatchelSafari, WebAssets (aggregate)
+apps/extension           WXT: chrome / edge / safari (MV3), src/entrypoints, src/library (the full-page library), src/platform
+apple/project.yml        XcodeGen; Satchel (iPhone app), SatchelShare, SatchelSafari, SatchelMac (Mac app), SatchelSafariMac, WebAssets (aggregate)
 apple/SatchelKit         Swift package shared by the app and its extensions
 apple/CloudKit/          Satchel.ckdb: the CloudKit schema (source of truth; spec §8.2)
 apple/SatchelUITests     UI tests that drive Settings + Safari (Safari extension end to end)
@@ -50,6 +50,8 @@ Tools are pinned in `mise.toml`. Every task is a one-line wrapper around a scrip
 | `mise run test:golden [-u]` | golden capture tests over `fixtures/pages/` (`-u` rewrites every `expected.md`; review the diff before committing) |
 | `mise run report:capture-timing` | informational `captureLink`/`capturePage` timing over the fixtures (CI prints it; never fails) |
 | `mise run report:tag-suggestions` | informational score of the tag engines over `fixtures/tagging/library.json` (`MODEL=1` adds Apple's on-device model, `LIBRARY=<file>` uses your own export; never run in CI) |
+| `mise run build:mac` | the Mac app that carries the Safari extension, unsigned: it only proves that it compiles (ADR-0022) |
+| `mise run run:mac` | build the Mac app signed for development and open it, to try the extension in Safari (docs/setup/apple.md §6) |
 | `mise run test:ios-ui` | UI tests on the simulator: enable the Safari extension in Settings, save from its popup and from the Share Extension, and check the library (`ONLY=Class/test`, `VERBOSE=1`) |
 | `mise run sim:stop` | stop the app, shut down the simulator, quit DeviceHub/Simulator (`ALL=1` for every simulator) |
 | `mise run sim:reset` | uninstall Satchel and erase that simulator (`PRUNE=1` also deletes simulators with missing runtimes) |

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Satchel Library</title>
+    <link rel="icon" href="/icon/32.png" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <nav id="sidebar" aria-label="Filters">
+      <h1><img src="/icon/48.png" width="28" height="28" alt="" /> Satchel</h1>
+      <div id="filters"></div>
+    </nav>
+    <main id="results" aria-label="Saves">
+      <header>
+        <button id="show-filters" type="button" class="button" aria-controls="sidebar" aria-expanded="false">Filters</button>
+        <input id="search" type="search" placeholder="Search titles, tags, and text" aria-label="Search" autocomplete="off" spellcheck="false" />
+      </header>
+      <div id="active" class="active" hidden></div>
+      <p id="count" role="status"></p>
+      <ol id="list"></ol>
+      <div id="placeholder" class="placeholder" hidden></div>
+    </main>
+    <section id="detail" aria-label="Selected save"></section>
+    <dialog id="confirm-delete" aria-labelledby="confirm-title">
+      <form method="dialog">
+        <h2 id="confirm-title">Delete this save?</h2>
+        <p id="confirm-name"></p>
+        <p>It’s removed from iCloud and from all your devices.</p>
+        <div class="actions">
+          <button type="submit" value="cancel" class="button">Cancel</button>
+          <button type="submit" value="delete" class="button confirm">Delete</button>
+        </div>
+      </form>
+    </dialog>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

@@ -8,6 +8,7 @@ import {
   type CaptureMode,
   captureTab,
   type ExistingPage,
+  openLibrary,
   platform,
   type TagSuggestion,
 } from '../../platform/index.ts';
@@ -155,6 +156,13 @@ $<HTMLButtonElement>('keep').addEventListener('click', () => void answerReplace(
 tagsInput.addEventListener('input', () => {
   suggestTags();
   showTagChips();
+});
+
+const libraryLink = $<HTMLButtonElement>('open-library');
+libraryLink.hidden = platform.library === null;
+libraryLink.addEventListener('click', async () => {
+  await openLibrary();
+  window.close();
 });
 
 void platform.warmUp();

@@ -165,6 +165,35 @@ public final class Store: Sendable {
         if changed { postChange() }
     }
 
+    /// What `edit(id:_:)` did.
+    public struct Edited: Sendable, Equatable {
+        /// The item as stored now.
+        public let item: Item
+        /// The outbox entry the edit queued, or `nil` when it changed nothing.
+        public let entry: OutboxEntry.ID?
+        /// The item already had a change waiting to be sent, which the edit's entry replaced.
+        public let hadUnsentChange: Bool
+    }
+
+    /// Changes an item in place, without merging (a merge would bring removed tags back), and queues an outbox
+    /// `upsert`. `change` runs inside the transaction and must keep the ID. Returns `nil` when no item has this ID.
+    public func edit(id: String, _ change: @escaping @Sendable (Item) throws -> Item) async throws -> Edited? {
+        let edited = try await pool.write { db -> Edited? in
+            guard let stored = try Row.fetchOne(db, sql: "SELECT seq, json FROM items WHERE id = ?", arguments: [id])
+            else { return nil }
+            let hadUnsentChange = try Self.unsentEntry(itemID: id, db) != nil
+            let item = try Self.decodeItem(stored["json"])
+            let changed = try change(item)
+            guard changed != item else { return Edited(item: item, entry: nil, hadUnsentChange: hadUnsentChange) }
+            let body = try String.fetchOne(db, sql: "SELECT markdown FROM bodies WHERE itemID = ?", arguments: [id])
+            try Self.write(changed, body: body, replacing: stored["seq"], db)
+            try Self.enqueue(.upsert, itemID: id, payload: try Self.encodeItem(changed), db)
+            return Edited(item: changed, entry: db.lastInsertedRowID, hadUnsentChange: hadUnsentChange)
+        }
+        if edited?.entry != nil { postChange() }
+        return edited
+    }
+
     /// Deletes the item, its body, and its tags locally and queues an outbox `delete`. Returns `false`, queuing
     /// nothing, when no item has this ID.
     @discardableResult
@@ -263,8 +292,12 @@ public final class Store: Sendable {
         }
     }
 
-    /// Every item with an unsent outbox entry, and that entry's state (`pending` or `failed`), then fresh values
-    /// after every change, including changes made by other processes.
+    /// Every item with an unsent outbox entry, and that entry's state (`pending` or `failed`).
+    public func unsentStates() async throws -> [String: OutboxState] {
+        try await pool.read(Self.fetchUnsentStates)
+    }
+
+    /// The same as `unsentStates()`, then fresh values after every change, including changes made by other processes.
     public func observeUnsentOutbox() -> some AsyncSequence<[String: OutboxState], any Error> & Sendable {
         ValueObservation.tracking(Self.fetchUnsentStates).removeDuplicates().values(in: pool)
     }

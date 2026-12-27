@@ -13,14 +13,17 @@
     "build:safari": "wxt build -b safari --mv3",
     "zip": "wxt zip -b chrome && wxt zip -b edge",
     "typecheck": "wxt prepare && tsc -p .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run"
   },
   "dependencies": {
     "@satchel/capture": "workspace:*",
     "@satchel/model": "workspace:*",
+    "@satchel/render": "workspace:*",
     "@satchel/storage": "workspace:*"
   },
   "devDependencies": {
+    "@types/jsdom": "30.0.0",
+    "jsdom": "30.1.3",
     "wxt": "0.21.4"
   }
 }

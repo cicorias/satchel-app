@@ -2,8 +2,16 @@
 // outbox and CloudKit (ADR-0007). Messages and replies are documented on SatchelKit's ExtensionMessageHandler.
 
 import type { CapturedItem } from '@satchel/capture';
-import type { Item, ItemKind } from '@satchel/model';
-import type { ExistingPage, PageSummary, PlatformAdapter, SaveResult, TagSuggestion } from './types.ts';
+import type { Item, ItemId, ItemKind } from '@satchel/model';
+import type {
+  ExistingPage,
+  LibraryAccess,
+  PageSummary,
+  PlatformAdapter,
+  SaveResult,
+  TagSuggestion,
+  UnsentState,
+} from './types.ts';
 
 interface NativeReply {
   ok: boolean;
@@ -15,6 +23,11 @@ interface NativeReply {
   suggestions?: TagSuggestion[];
   saved?: boolean;
   kind?: ItemKind;
+  items?: Item[];
+  unsent?: Record<ItemId, UnsentState>;
+  revision?: string;
+  ids?: ItemId[];
+  body?: string;
   error?: string;
   code?: string;
 }
@@ -24,6 +37,35 @@ const send = async (message: Record<string, unknown>): Promise<NativeReply> =>
   (await browser.runtime.sendNativeMessage('application.id', message)) as NativeReply;
 
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+
+/** Sends a library message, and throws what the user should read if it fails. */
+async function ask(message: Record<string, unknown>): Promise<NativeReply> {
+  let reply: NativeReply;
+  try {
+    reply = await send(message);
+  } catch (error) {
+    throw new Error(`Satchel didn’t answer: ${String(error)}`);
+  }
+  if (!reply.ok) throw new Error(reply.error ?? 'Satchel couldn’t do that.');
+  return reply;
+}
+
+const library: LibraryAccess = {
+  async load(known) {
+    const { items, unsent = {}, revision = '' } = await ask({ type: 'library', ...(known && { revision: known }) });
+    return items && { items, unsent, revision };
+  },
+  search: async (query) => (await ask({ type: 'search', query })).ids ?? [],
+  body: async (id) => (await ask({ type: 'body', id })).body,
+  async edit(id, edit) {
+    const { item, synced } = await ask({ type: 'edit', id, edit });
+    if (!item) throw new Error('Satchel didn’t return the item.');
+    return { item, synced: synced === true };
+  },
+  async delete(id) {
+    await ask({ type: 'delete', id });
+  },
+};
 
 export const safari: PlatformAdapter = {
   get client() {
@@ -67,5 +109,9 @@ export const safari: PlatformAdapter = {
   async status(url: string) {
     const reply = await send({ type: 'status', url }).catch(() => undefined);
     return { saved: reply?.saved === true, ...(reply?.kind && { kind: reply.kind }) };
+  },
+
+  get library() {
+    return isIOS() ? null : library;
   },
 };

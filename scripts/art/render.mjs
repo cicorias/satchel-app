@@ -112,7 +112,7 @@ write(
         shadow: { kind: 'neutral', opacity: 0.5 },
         translucency: { enabled: translucency > 0, value: translucency },
       })),
-      'supported-platforms': { squares: ['iOS'] },
+      'supported-platforms': { squares: ['iOS', 'macOS'] },
     },
     null,
     2,

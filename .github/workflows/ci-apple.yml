@@ -29,3 +29,5 @@ jobs:
       - run: mise run verify:apple
       # Ad-hoc signed simulator build: no certificates or signing secrets in CI (ADR-0016).
       - run: mise run build:ios
+      # Unsigned: it only proves that the Mac app compiles (ADR-0022).
+      - run: mise run build:mac

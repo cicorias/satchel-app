@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Amends:** [ADR-0004](0004-cloudkit-first.md) and [ADR-0005](0005-safari-packager.md) (spike timing and phase order)
+- **Amended by:** [ADR-0022](0022-mac-app-for-the-safari-library.md) (the Mac app comes before Chrome and Edge)
 - **Date:** 2026-10-21
 
 ## Context

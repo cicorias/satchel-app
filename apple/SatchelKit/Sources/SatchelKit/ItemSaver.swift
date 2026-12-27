@@ -72,6 +72,53 @@ public struct ItemSaver: Sendable {
         }
     }
 
+    // MARK: Edits
+
+    /// Edits a saved item's title, note, or tags (FR-16) in the local store, then in CloudKit. Returns `nil` when no
+    /// item has this ID.
+    ///
+    /// If an earlier change to the item is still waiting, the whole item stays queued for the app's sync, which merges
+    /// it with the server's copy. Sending only this edit would mark the earlier change as sent.
+    public func edit(id: String, _ edit: ItemEdit, now: Date = Date()) async throws -> Outcome? {
+        let model = self.model
+        let timestamp = Self.timestamp(now)
+        let change: @Sendable (Item) throws -> Item = { try model.apply(edit, to: $0, at: timestamp) }
+        guard let edited = try await store.edit(id: id, change) else { return nil }
+        if edited.hadUnsentChange {
+            return Outcome(item: edited.item, cloud: .queued(.other("an earlier change is waiting to sync")))
+        }
+        guard let entry = edited.entry else { return Outcome(item: edited.item, cloud: .saved) }
+
+        var result = await cloud.edit(id: id, change)
+        if result == .success(false) {
+            // The record was deleted on another device. A local change wins over a deletion, as in the app's sync.
+            result = await cloud.save(edited.item, body: try await store.body(for: id)).map { _ in true }
+        }
+        return Outcome(item: edited.item, cloud: try await record(result.map { _ in }, for: entry))
+    }
+
+    /// Deletes an item from the local store, then from CloudKit. An item that's already gone counts as deleted.
+    public func delete(id: String) async throws -> CloudOutcome {
+        guard try await store.delete(id: id) else { return .saved }
+        let result = await cloud.delete(id: id)
+        guard let entry = try await store.unsentOutboxEntry(for: id), entry.operation == .delete else { return .saved }
+        return try await record(result, for: entry.id)
+    }
+
+    /// Notes a one-shot save's result on its outbox entry.
+    private func record(_ result: Result<Void, OneShotFailure>, for entry: OutboxEntry.ID) async throws
+        -> CloudOutcome
+    {
+        switch result {
+        case .success:
+            try await store.markSent(entry)
+            return .saved
+        case .failure(let failure):
+            try await store.markFailed(entry, error: failure.description)
+            return .queued(failure)
+        }
+    }
+
     // MARK: Captures
 
     /// A page's Markdown may be at most 10 MB of UTF-8 (spec §4.4).

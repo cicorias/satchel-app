@@ -12,8 +12,18 @@ const chromium: PlatformAdapter = {
   tags: async () => [],
   suggestTags: async () => [],
   status: async () => ({ saved: false }),
+  library: null,
 };
 
 export const platform: PlatformAdapter = import.meta.env.SAFARI ? safari : chromium;
-export { activeTab, type CaptureMode, captureTab } from './tab.ts';
-export type { ExistingPage, PageSummary, PlatformAdapter, SaveResult, TagSuggestion } from './types.ts';
+export { activeTab, type CaptureMode, captureTab, openLibrary } from './tab.ts';
+export type {
+  ExistingPage,
+  LibraryAccess,
+  LibrarySnapshot,
+  PageSummary,
+  PlatformAdapter,
+  SaveResult,
+  TagSuggestion,
+  UnsentState,
+} from './types.ts';

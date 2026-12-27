@@ -24,6 +24,9 @@ public struct ItemRecordMapper: Sendable {
         "selection", "siteName", "source", "tags", "title", "updatedAt", "url",
     ]
 
+    /// Every field but the body, which can be large, for reading a record's metadata alone.
+    static let metadataFieldNames = fieldNames.subtracting(["body", "bodyAsset"]).sorted()
+
     public let zoneID: CKRecordZone.ID
     /// Where `bodyAsset` files are written. They must outlive the save that uploads them; see `removeAssetFile(of:)`
     /// and `removeAssetFiles(olderThan:)`.
@@ -125,6 +128,18 @@ public struct ItemRecordMapper: Sendable {
             }
         }
         return record
+    }
+
+    /// Writes only what an `ItemEdit` can change onto a fetched record. A missing value clears the field, so removing
+    /// the last tag reaches the server.
+    func setEditableFields(of item: Item, on record: CKRecord) throws(ItemRecordMappingError) {
+        guard let updatedAt = CloudKitTimestamp.date(from: item.updatedAt) else {
+            throw .invalidTimestamp(field: "updatedAt", value: item.updatedAt)
+        }
+        record["title"] = item.title
+        record["note"] = item.note
+        record["tags"] = item.tags.isEmpty ? nil : item.tags
+        record["updatedAt"] = updatedAt
     }
 
     // MARK: Record → item

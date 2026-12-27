@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The messages the Safari Web Extension sends to its native handler (spec §9.2.3, ADR-0007), apart from the
@@ -11,21 +12,36 @@ import Foundation
 /// | `tags` | `prefix`, `limit` | `tags`, most used first |
 /// | `suggest` | `url`, `title`, `description`, `siteName` | `suggestions` for this page (`tag`, `isNew`), best first |
 /// | `status` | `url` | `saved`, and the saved item's `kind` |
+/// | `library` | `revision`, if the page has one | all `items`, newest first, `unsent` states by ID, and their `revision` |
+/// | `search` | `query` | the matching items' `ids`, best first |
+/// | `body` | `id` | the page's Markdown as `body`, if it's on this device |
+/// | `edit` | `id`, `edit` (`ItemEdit`) | the edited `item` and `synced` |
+/// | `delete` | `id` | `synced` |
+///
+/// The last five are for the library page (spec §9.1.1). `library` leaves out `page.images`, and leaves out everything
+/// but the `revision` when the page already has that one.
 ///
 /// Every reply has `ok`; a failed one has `error` (for the user) and `code`.
 public struct ExtensionMessageHandler: Sendable {
     public static let maxBodyBytes = ItemSaver.maxBodyBytes
 
     public let saver: ItemSaver
+    private let libraryOpened: @Sendable () -> Void
 
-    public init(saver: ItemSaver) {
+    /// `libraryOpened` runs when a library page opens: on the Mac it starts the app, which syncs (ADR-0022).
+    public init(saver: ItemSaver, libraryOpened: @escaping @Sendable () -> Void = {}) {
         self.saver = saver
+        self.libraryOpened = libraryOpened
     }
 
     public typealias ExistingPage = ItemSaver.ExistingPage
 
     public struct Request: Codable, Sendable {
         public var type: String
+        public var id: String?
+        public var query: String?
+        public var revision: String?
+        public var edit: ItemEdit?
         public var item: Item?
         public var body: String?
         public var existingPage: ExistingPage?
@@ -45,6 +61,8 @@ public struct ExtensionMessageHandler: Sendable {
             /// The local store couldn't be written.
             case failed
             case unknownType = "unknown-type"
+            /// No saved item has this ID.
+            case notFound = "not-found"
         }
 
         public var ok: Bool
@@ -58,6 +76,11 @@ public struct ExtensionMessageHandler: Sendable {
         public var suggestions: [TagSuggestion]?
         public var saved: Bool?
         public var kind: ItemKind?
+        public var items: [Item]?
+        public var unsent: [String: OutboxState]?
+        public var revision: String?
+        public var ids: [String]?
+        public var body: String?
         public var error: String?
         public var code: Code?
 
@@ -109,6 +132,12 @@ public struct ExtensionMessageHandler: Sendable {
             return await suggest(request)
         case "status":
             return await status(request.url)
+        case "library", "search", "body", "edit", "delete":
+            do {
+                return try await library(request)
+            } catch {
+                return .failure(.failed, "Satchel's library couldn't be used: \(error)")
+            }
         default:
             return .failure(.unknownType, "Unknown message type “\(request.type)”.")
         }
@@ -121,12 +150,7 @@ public struct ExtensionMessageHandler: Sendable {
             case .confirmReplace:
                 return Reply(ok: false, confirm: "replace")
             case .saved(let outcome):
-                switch outcome.cloud {
-                case .saved:
-                    return Reply(ok: true, item: outcome.item, synced: true)
-                case .queued(let failure):
-                    return Reply(ok: true, item: outcome.item, synced: false, syncError: failure.description)
-                }
+                return Self.reply(outcome.cloud, item: outcome.item)
             }
         } catch let problem as ItemSaver.CaptureProblem {
             switch problem {
@@ -135,6 +159,62 @@ public struct ExtensionMessageHandler: Sendable {
             }
         } catch {
             return .failure(.failed, "Couldn't save: \(error)")
+        }
+    }
+
+    /// The library page's messages.
+    private func library(_ request: Request) async throws -> Reply {
+        switch request.type {
+        case "library":
+            if request.revision == nil { libraryOpened() }
+            var items = try await saver.store.items(filter: ItemFilter(order: .recentlyCreated))
+            // The page doesn't use the image lists, which can outweigh everything else.
+            for index in items.indices { items[index].page?.images = [] }
+            let unsent = try await saver.store.unsentStates()
+            let revision = try Self.revision(of: items, unsent)
+            if revision == request.revision { return Reply(ok: true, revision: revision) }
+            return Reply(ok: true, items: items, unsent: unsent, revision: revision)
+        case "search":
+            let found = try await saver.store.items(matching: request.query, filter: ItemFilter(order: .relevance))
+            return Reply(ok: true, ids: found.map(\.id))
+        default:
+            break
+        }
+        guard let id = request.id else { return .failure(.invalid, "The \(request.type) request has no ID.") }
+        switch request.type {
+        case "body":
+            return Reply(ok: true, body: try await saver.store.body(for: id))
+        case "edit":
+            guard let edit = request.edit else { return .failure(.invalid, "The edit request has no edit.") }
+            if let title = edit.title, title.allSatisfy(\.isWhitespace) {
+                return .failure(.invalid, "A title can't be blank.")
+            }
+            guard let outcome = try await saver.edit(id: id, edit) else {
+                return .failure(.notFound, "This save was deleted.")
+            }
+            var item = outcome.item
+            item.page?.images = []
+            return Self.reply(outcome.cloud, item: item)
+        default:
+            return Self.reply(try await saver.delete(id: id))
+        }
+    }
+
+    /// A digest of what the library page shows, so a page that looks for changes only gets the library if there are any.
+    private static func revision(of items: [Item], _ unsent: [String: OutboxState]) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        var hash = SHA256()
+        hash.update(data: try encoder.encode(items))
+        hash.update(data: try encoder.encode(unsent))
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// Whether a change reached CloudKit, with the item it made.
+    private static func reply(_ cloud: ItemSaver.CloudOutcome, item: Item? = nil) -> Reply {
+        switch cloud {
+        case .saved: Reply(ok: true, item: item, synced: true)
+        case .queued(let failure): Reply(ok: true, item: item, synced: false, syncError: failure.description)
         }
     }
 

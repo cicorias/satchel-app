@@ -17,6 +17,7 @@ final class FakeDatabase: CloudDatabase {
         var recordSaves = 0
         var zoneSaves = 0
         var deletes = 0
+        var fetchedKeys: [CKRecord.FieldKey] = []
         var policies: [CKModifyRecordsOperation.RecordSavePolicy] = []
         /// Whether the asset file existed when the record was saved.
         var assetFileExisted: Bool?
@@ -52,7 +53,25 @@ final class FakeDatabase: CloudDatabase {
             }
             if !state.recordErrors.isEmpty { throw state.recordErrors.removeFirst() }
             guard state.zones.contains(record.recordID.zoneID) else { throw CKError(.zoneNotFound) }
+            // Like `.changedKeys`: only the record's changed fields are written.
+            if savePolicy == .changedKeys, let stored = state.records[record.recordID] {
+                for key in record.changedKeys() { stored[key] = record[key] }
+                return stored
+            }
             state.records[record.recordID] = record
+            return record
+        }
+    }
+
+    /// Returns a copy, as CloudKit does, so changing it doesn't change the stored record.
+    func fetchRecord(withID id: CKRecord.ID, keys: [CKRecord.FieldKey]) async throws -> CKRecord {
+        try state.withLock { state in
+            if !state.recordErrors.isEmpty { throw state.recordErrors.removeFirst() }
+            guard state.zones.contains(id.zoneID) else { throw CKError(.zoneNotFound) }
+            guard let stored = state.records[id] else { throw CKError(.unknownItem) }
+            let record = CKRecord(recordType: stored.recordType, recordID: id)
+            for key in keys { record[key] = stored[key] }
+            state.fetchedKeys = keys
             return record
         }
     }

@@ -1,6 +1,7 @@
 # ADR-0007: Safari saves through native code
 
 - **Status:** Accepted
+- **Amended by:** [ADR-0022](0022-mac-app-for-the-safari-library.md) (native messages also read and edit the library)
 - **Date:** 2026-10-21
 
 **Context.** Safari does not support the `identity` API. Using CloudKit Web Services from Safari would require an Apple ID web sign-in on a device that is already signed in to iCloud.

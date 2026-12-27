@@ -2,6 +2,7 @@
 // footnotes (markdown-it-footnote), and three small rules of our own: Obsidian callouts, GFM task lists, and `$…$` /
 // `$$…$$` math kept as LaTeX source. The HTML this produces is untrusted until sanitize.ts has run over it.
 
+/// <reference path="./markdown-it-footnote.d.ts" />
 import MarkdownItCtor, {
   type MarkdownIt,
   type StateBlock,

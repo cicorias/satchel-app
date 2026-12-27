@@ -88,7 +88,24 @@ The schema lives in `apple/CloudKit/Satchel.ckdb` (spec §8.2): record type `Ite
       export ASC_ISSUER_ID=<issuer UUID shown above the keys table>
       ```
 
-## 6. Release flow (once 1–5 are done)
+## 6. The Mac app in Safari (ADR-0022)
+
+The Mac app uses the iPhone app's App IDs, group, and container, so there's nothing new to create in the portal.
+
+1. **Run it.** On the Mac, with the CedarLogic LLC account in Xcode:
+   ```sh
+   mise run run:mac
+   ```
+   The first run registers this Mac with the team, which uses one of the year's Mac slots, and makes Mac profiles for both App IDs. If Apple says the Program License Agreement was updated, the Account Holder has to accept it at developer.apple.com/account first. If Xcode reports a missing capability, recheck step 1 of this page.
+2. **Allow the App Group** if macOS asks whether Satchel may access data from other apps.
+3. **Turn the extension on.** In the Satchel window, choose **Open Safari Settings…** and select **Satchel**. If it isn't listed, quit Safari and open it again.
+4. Work through "Library page in Safari (Mac)" in [`manual-test-plan.md`](manual-test-plan.md).
+
+A build signed for development uses CloudKit's **Development** environment. Saves made by the App Store or TestFlight app are in **Production**, so they don't show up in it. To see those, use a TestFlight build of the Mac app.
+
+Before the first Mac release, App Store Connect needs a macOS platform on the existing app (**Satchel → Add Platform → macOS**) with its own screenshots. The archive and upload scripts only handle iPhone so far; see `.scratch/mac-safari-library/issues/05-mac-app-store-release.md`.
+
+## 7. Release flow (once 1–5 are done)
 
 ```sh
 mise run deploy:ios-archive   # signed Release archive + App Store Connect export

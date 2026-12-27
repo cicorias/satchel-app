@@ -1,5 +1,6 @@
 import CloudKit
 import Foundation
+import Synchronization
 import Testing
 
 @testable import SatchelKit
@@ -133,6 +134,145 @@ import Testing
         #expect(saved == Reply(ok: true, saved: true, kind: .link))
         #expect(await handler.reply(to: .init(type: "status", url: "https://example.com/c")).saved == false)
         #expect(await handler.reply(to: .init(type: "status", url: "about:blank")).saved == false)
+    }
+
+    // MARK: The library page
+
+    func serverRecord(_ item: Item) throws -> CKRecord {
+        try #require(fixture.database.state.withLock { $0.records.values.first { $0.recordID.recordName == item.id } })
+    }
+
+    @Test func listsTheLibraryNewestFirst() async throws {
+        var page = try item("https://example.com/a", kind: .page, updatedAt: "2026-10-22T12:00:00.000Z")
+        page.page?.images = [ImageRef(originalURL: "https://example.com/a.png")]
+        let link = try item("https://example.com/b", updatedAt: "2026-10-23T12:00:00.000Z")
+        _ = await save(page, body: "# A\n\nTokens\n")
+        _ = await save(link)
+
+        let reply = await handler.reply(to: .init(type: "library"))
+        #expect(reply.ok)
+        #expect(reply.items?.map(\.id) == [link.id, page.id])
+        #expect(reply.items?.last?.page?.images == [])
+        #expect(reply.unsent == [:])
+        #expect(await handler.reply(to: .init(type: "search", query: "tokens")).ids == [page.id])
+        #expect(await handler.reply(to: .init(type: "body", id: page.id)).body == "# A\n\nTokens\n")
+        #expect(await handler.reply(to: .init(type: "body", id: link.id)) == Reply(ok: true))
+    }
+
+    @Test func sendsTheLibraryAgainOnlyWhenItChanged() async throws {
+        let link = try item("https://example.com/a")
+        _ = await save(link)
+        let revision = try #require(await handler.reply(to: .init(type: "library")).revision)
+        let same = await handler.reply(to: .init(type: "library", revision: revision))
+        #expect(same == Reply(ok: true, revision: revision))
+        _ = await handler.reply(to: .init(type: "edit", id: link.id, edit: .init(note: "Read")))
+        let changed = await handler.reply(to: .init(type: "library", revision: revision))
+        #expect(changed.items?.first?.note == "Read")
+        #expect(changed.revision != revision)
+    }
+
+    /// Looking for changes, as an open page does every few seconds, isn't opening the library.
+    @Test func reportsALibraryPageOpening() async throws {
+        let opened = Mutex(0)
+        let handler = ExtensionMessageHandler(saver: fixture.saver, libraryOpened: { opened.withLock { $0 += 1 } })
+        let first = await handler.reply(to: .init(type: "library"))
+        _ = await handler.reply(to: .init(type: "library", revision: first.revision))
+        #expect(opened.withLock { $0 } == 1)
+    }
+
+    @Test func editsFromJSON() async throws {
+        let page = try item("https://example.com/a", kind: .page, tags: ["swift", "ios"])
+        _ = await save(page, body: "# A\n")
+        let reply = await handler.reply(toJSONObject: [
+            "type": "edit", "id": page.id,
+            "edit": ["title": "New title", "note": "Read", "addTags": ["Sync"], "removeTags": ["swift", "ios"]],
+        ])
+        #expect(reply["ok"] as? Bool == true)
+        #expect(reply["synced"] as? Bool == true)
+
+        let stored = try #require(try await fixture.saver.store.item(id: page.id))
+        #expect(stored.title == "New title")
+        #expect(stored.note == "Read")
+        #expect(stored.tags == ["sync"])
+        #expect(stored.updatedAt > page.updatedAt)
+        #expect(stored.createdAt == page.createdAt)
+        #expect(try await fixture.saver.store.body(for: page.id) == "# A\n")
+        #expect(try await fixture.saver.store.outboxState(for: page.id) == .sent)
+        let record = try serverRecord(page)
+        #expect(record["title"] as? String == "New title")
+        #expect(record["tags"] as? [String] == ["sync"])
+        #expect(record["body"] as? String == "# A\n")
+        #expect(!fixture.database.state.withLock { $0.fetchedKeys }.contains("body"))
+    }
+
+    @Test func removingTheLastTagReachesTheServer() async throws {
+        let link = try item("https://example.com/a", tags: ["swift"])
+        _ = await save(link)
+        #expect(await handler.reply(to: .init(type: "edit", id: link.id, edit: .init(removeTags: ["swift"]))).ok)
+        #expect(try serverRecord(link)["tags"] as? [String] == nil)
+    }
+
+    /// This device hasn't fetched another device's changes yet.
+    @Test func anEditKeepsWhatAnotherDeviceChanged() async throws {
+        let link = try item("https://example.com/a", tags: ["swift"])
+        _ = await save(link)
+        let server = try serverRecord(link)
+        server["tags"] = ["swift", "ios"] as [String]
+        server["title"] = "Renamed on the iPhone"
+        let reply = await handler.reply(to: .init(type: "edit", id: link.id, edit: .init(addTags: ["sync"])))
+        #expect(reply.synced == true)
+        #expect(try serverRecord(link)["tags"] as? [String] == ["swift", "ios", "sync"])
+        #expect(try serverRecord(link)["title"] as? String == "Renamed on the iPhone")
+    }
+
+    @Test func anEditAfterAnUnsentSaveStaysQueued() async throws {
+        let fixture = try ItemSaverTests.Fixture(recordErrors: [CKError(.networkUnavailable)])
+        let handler = ExtensionMessageHandler(saver: fixture.saver)
+        let link = try item("https://example.com/a")
+        _ = await handler.reply(to: .init(type: "save", item: link))
+        let reply = await handler.reply(to: .init(type: "edit", id: link.id, edit: .init(note: "Later")))
+        #expect(reply.ok)
+        #expect(reply.synced == false)
+        #expect(fixture.database.state.withLock { $0.records.isEmpty })
+        #expect(await handler.reply(to: .init(type: "library")).unsent == [link.id: .pending])
+    }
+
+    @Test func anEditRestoresAnItemDeletedElsewhere() async throws {
+        let page = try item("https://example.com/a", kind: .page)
+        _ = await save(page, body: "# A\n")
+        fixture.database.state.withLock { $0.records.removeAll() }
+        #expect(await handler.reply(to: .init(type: "edit", id: page.id, edit: .init(note: "Keep"))).synced == true)
+        #expect(try serverRecord(page)["body"] as? String == "# A\n")
+        #expect(try serverRecord(page)["note"] as? String == "Keep")
+    }
+
+    @Test func rejectsBadEdits() async throws {
+        let link = try item("https://example.com/a")
+        _ = await save(link)
+        #expect(await handler.reply(to: .init(type: "edit", id: link.id, edit: .init(title: " "))).code == .invalid)
+        #expect(await handler.reply(to: .init(type: "edit", id: link.id)).code == .invalid)
+        #expect(await handler.reply(to: .init(type: "edit", edit: .init(note: "x"))).code == .invalid)
+        #expect(await handler.reply(to: .init(type: "edit", id: "u_0", edit: .init(note: "x"))).code == .notFound)
+        #expect(try await fixture.saver.store.item(id: link.id) == link)
+    }
+
+    @Test func deletes() async throws {
+        let link = try item("https://example.com/a")
+        _ = await save(link)
+        #expect(await handler.reply(to: .init(type: "delete", id: link.id)) == Reply(ok: true, synced: true))
+        #expect(try await fixture.saver.store.items().isEmpty)
+        #expect(fixture.database.state.withLock { $0.records.isEmpty })
+        #expect(try await fixture.saver.store.outboxState(for: link.id) == .sent)
+        // Deleting it again changes nothing.
+        #expect(await handler.reply(to: .init(type: "delete", id: link.id)).ok)
+    }
+
+    @Test func aDeleteWithoutANetworkIsQueued() async throws {
+        let link = try item("https://example.com/a")
+        _ = await save(link)
+        fixture.database.state.withLock { $0.recordErrors = [CKError(.networkUnavailable)] }
+        #expect(await handler.reply(to: .init(type: "delete", id: link.id)).synced == false)
+        #expect(try await fixture.saver.store.outboxState(for: link.id) == .failed)
     }
 
     @Test func suggestsTagsForAPage() async throws {
