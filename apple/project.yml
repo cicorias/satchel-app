@@ -261,7 +261,9 @@ targets:
     type: app-extension
     platform: macOS
     sources:
+      # Not the iPhone extension's Info.plist: XcodeGen would copy it into Resources, and App Store Connect refuses that.
       - path: SatchelSafari
+        excludes: [Info.plist, "*.entitlements"]
       - path: Staged/web/model.jsc.iife.js
         buildPhase: resources
         optional: true
