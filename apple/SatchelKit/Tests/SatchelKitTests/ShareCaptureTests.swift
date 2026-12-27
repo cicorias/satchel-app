@@ -76,8 +76,28 @@ import Testing
         #expect(TagInput.chips(for: "swift, ", suggested: suggested, known: known).map(\.tag) == ["actors"])
     }
 
-    @Test func completesTheTagBeingTyped() {
-        #expect(TagInput.chips(for: "swi", suggested: suggested, known: known).map(\.tag) == ["swift", "swimming"])
+    @Test func keepsThePagesSuggestionsWhileTyping() {
+        #expect(TagInput.chips(for: "mine", suggested: suggested, known: known) == suggested)
+        #expect(TagInput.chips(for: "mine, oth", suggested: suggested, known: known) == suggested)
+        #expect(TagInput.chips(for: "mine", suggested: [], known: known).map(\.tag) == known)
+    }
+
+    @Test func completesTheTagBeingTypedInItsOwnRow() {
+        func completions(_ text: String) -> [String] {
+            let chips = TagInput.chips(for: text, suggested: suggested, known: known)
+            return TagInput.completions(for: text, chips: chips, known: known).map(\.tag)
+        }
+        // "swift" also matches, but it's already offered as a suggestion.
+        #expect(completions("swi") == ["swimming"])
+        #expect(completions("mine") == [])
+        #expect(completions("mine, ") == [])
+    }
+
+    @Test func addingATagKeepsWhatWasTyped() {
+        #expect(TagInput.adding("swift", to: "") == "swift, ")
+        #expect(TagInput.adding("swift", to: "mine") == "mine, swift, ")
+        #expect(TagInput.adding("swift", to: "mine, ") == "mine, swift, ")
+        #expect(TagInput.adding("swift", to: "mine, sw") == "mine, swift, ")
     }
 
     @Test func fallsBackToTheMostUsedTags() {

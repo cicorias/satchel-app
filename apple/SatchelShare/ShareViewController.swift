@@ -64,6 +64,7 @@ final class ShareModel {
     private var saver: ItemSaver?
 
     var chips: [TagSuggestion] { TagInput.chips(for: tagText, suggested: suggestedTags, known: knownTags) }
+    var completions: [TagSuggestion] { TagInput.completions(for: tagText, chips: chips, known: knownTags) }
 
     /// What the page is about, for suggesting tags: the capture from Safari, or just the shared URL and title.
     private var tagContent: TagContent? {
@@ -109,8 +110,8 @@ final class ShareModel {
         suggestedTags = await Task.detached { await saver.tagSuggestions(first, filledByModelFor: content) }.value
     }
 
-    func complete(with tag: String) {
-        tagText = TagInput.completing(tagText, with: tag)
+    func add(_ tag: String) {
+        tagText = TagInput.adding(tag, to: tagText)
     }
 
     func saveLink() async {
@@ -270,13 +271,8 @@ private struct ShareSheet: View {
                         .focused($editingTags)
                         .onSubmit { editingTags = false }
                         .accessibilityIdentifier("tags")
-                    if !model.chips.isEmpty {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack {
-                                ForEach(model.chips) { TagChip(suggestion: $0) { model.complete(with: $0) } }
-                            }
-                        }
-                    }
+                    TagChipRow(suggestions: model.chips) { model.add($0) }
+                    TagChipRow(suggestions: model.completions) { model.add($0) }
                     TextField("Note", text: $model.note, axis: .vertical)
                         .lineLimit(1...3)
                         .textFieldStyle(.roundedBorder)
@@ -309,6 +305,22 @@ private struct ShareSheet: View {
             .disabled(model.phase == .saving)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+}
+
+/// Tags to tap in one scrolling row, or nothing when there are none.
+private struct TagChipRow: View {
+    let suggestions: [TagSuggestion]
+    let onTap: (String) -> Void
+
+    var body: some View {
+        if !suggestions.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(suggestions) { TagChip(suggestion: $0, onTap: onTap) }
+                }
+            }
+        }
     }
 }
 
