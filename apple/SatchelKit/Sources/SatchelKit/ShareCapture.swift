@@ -24,6 +24,14 @@ public enum TagInput {
         return text[..<range.upperBound].trimmingCharacters(in: .whitespaces) + " " + tag + ", "
     }
 
+    /// `text` with `tag` added, ready for the next one. A tag being typed is completed if `tag` starts with it, and
+    /// kept as a tag of its own if not.
+    public static func adding(_ tag: String, to text: String) -> String {
+        let fragment = fragment(of: text)
+        if fragment.isEmpty || tag.hasPrefix(fragment) { return completing(text, with: tag) }
+        return text.trimmingCharacters(in: .whitespaces) + ", " + tag + ", "
+    }
+
     /// Up to `limit` known tags that start with the tag being typed and aren't entered yet.
     public static func suggestions(for text: String, from known: [String], limit: Int = 8) -> [String] {
         let fragment = fragment(of: text)
@@ -31,13 +39,23 @@ public enum TagInput {
         return Array(known.filter { $0.hasPrefix(fragment) && !entered.contains($0) && $0 != fragment }.prefix(limit))
     }
 
-    /// The tags to offer under the field. While a tag is being typed, the known tags that complete it. Otherwise the
-    /// tags suggested for this page that aren't entered yet, or the most used tags when there are none.
-    public static func chips(for text: String, suggested: [TagSuggestion], known: [String]) -> [TagSuggestion] {
+    /// The tags to offer under the field: the ones suggested for this page that aren't entered yet, or the most used
+    /// tags when there are none. They stay while a tag is being typed; `completions` go in a row of their own.
+    public static func chips(for text: String, suggested: [TagSuggestion], known: [String], limit: Int = 8)
+        -> [TagSuggestion]
+    {
         let entered = Set(tags(from: text))
         let remaining = suggested.filter { !entered.contains($0.tag) }
-        if fragment(of: text).isEmpty, !remaining.isEmpty { return remaining }
-        return suggestions(for: text, from: known).map { TagSuggestion(tag: $0, isNew: false) }
+        if !remaining.isEmpty { return remaining }
+        return known.filter { !entered.contains($0) }.prefix(limit).map { TagSuggestion(tag: $0, isNew: false) }
+    }
+
+    /// The known tags that complete the tag being typed and aren't already among `chips`.
+    public static func completions(for text: String, chips: [TagSuggestion], known: [String]) -> [TagSuggestion] {
+        guard !fragment(of: text).isEmpty else { return [] }
+        let shown = Set(chips.map(\.tag))
+        return suggestions(for: text, from: known.filter { !shown.contains($0) })
+            .map { TagSuggestion(tag: $0, isNew: false) }
     }
 }
 
