@@ -50,11 +50,9 @@ final class SetupModel {
 
     /// `nil` until Safari has noticed the extension, which can take a moment after the first launch.
     private nonisolated static func isExtensionOn(_ id: String) async -> Bool? {
-        await withCheckedContinuation { continuation in
-            SFSafariExtensionManager.getStateOfSafariExtension(withIdentifier: id) { state, _ in
-                continuation.resume(returning: state?.isEnabled)
-            }
-        }
+        // Not the completion handler version: the SDK says that its handler runs on the main thread, but Safari calls it
+        // on another queue, and Swift stops the app for it.
+        try? await SFSafariExtensionManager.stateOfSafariExtension(withIdentifier: id).isEnabled
     }
 
     /// Opens Safari's Extensions settings with Satchel selected.

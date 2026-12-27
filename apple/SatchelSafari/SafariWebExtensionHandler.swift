@@ -65,12 +65,16 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             guard let id = Bundle(url: app)?.bundleIdentifier,
                 NSRunningApplication.runningApplications(withBundleIdentifier: id).isEmpty
             else { return }
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.activates = false
-            configuration.hides = true
-            configuration.addsToRecentItems = false
-            NSWorkspace.shared.openApplication(at: app, configuration: configuration) { _, error in
-                if let error { log.error("the app didn't start: \(error, privacy: .public)") }
+            Task {
+                let configuration = NSWorkspace.OpenConfiguration()
+                configuration.activates = false
+                configuration.hides = true
+                configuration.addsToRecentItems = false
+                do {
+                    _ = try await NSWorkspace.shared.openApplication(at: app, configuration: configuration)
+                } catch {
+                    log.error("the app didn't start: \(error, privacy: .public)")
+                }
             }
         #endif
     }
