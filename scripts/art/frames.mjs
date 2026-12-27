@@ -50,7 +50,7 @@ export function screenshotFrame(headline, sub, captureBase64) {
     : `<!-- Screenshot drop zone: composite a 6.9" capture scaled to 1080 wide here (mise run art:screenshots). -->
   <rect x="${ZONE.x}" y="${ZONE.y}" width="${ZONE.w}" height="${ZONE.h}" rx="${ZONE.r}" fill="${palette.ink}" opacity="0.55"/>
   <rect x="${ZONE.x}" y="${ZONE.y}" width="${ZONE.w}" height="${ZONE.h}" rx="${ZONE.r}" fill="none" stroke="${palette.leatherDark}" stroke-width="6" stroke-dasharray="28 20"/>`;
-  return frame(W, H, { headline, sub, y: 300, size: 104, subSize: 52 }, zone);
+  return frame(W, H, { headline, sub, y: 300, size: 92, subSize: 52 }, zone);
 }
 
 /** The cedar background, the headline and subline, and what goes under them. */
@@ -111,5 +111,5 @@ export function macFrame(headline, sub, macBase64, phoneBase64) {
 /** The iPhone screenshot (1320×2868) that shows the Mac behind the phone. */
 export function iphoneWithMacFrame(headline, sub, macBase64, phoneBase64) {
   const content = macWindow(macBase64, 100, 560, 0.75) + phone(phoneBase64, 560, 1290, 660);
-  return frame(W, H, { headline, sub, y: 300, size: 104, subSize: 52 }, content);
+  return frame(W, H, { headline, sub, y: 300, size: 92, subSize: 52 }, content);
 }
