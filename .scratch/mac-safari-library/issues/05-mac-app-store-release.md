@@ -18,3 +18,5 @@ The user asked on 2026-12-26 for both apps to be made ready for publication, and
 - **Checked on the exports:** both are signed, and they use the Production push and CloudKit environments and the shared App Group. The Mac app is sandboxed, has its icon, and runs on Apple silicon and Intel.
 - **Screenshots:** four for each platform, rendered on a Mac. They have an opaque alpha channel, as release 1's did. If App Store Connect refuses the Mac ones for that, flatten them.
 - **Nothing is uploaded.** Upload these builds, or check the build number before making new ones: it's the commit count, so an archive from `main` right after the squash merge is also 77.
+
+2026-12-26: the iPhone build 77 is uploaded. App Store Connect refused the Mac build 77 ("Bad CFBundleExecutable … in the nested bundle SatchelSafari"), because the extension's Resources held the iPhone extension's `Info.plist`. `apple/project.yml` leaves it out now, and `mac-archive.sh` checks for it. The Mac build is **78**, so the two platforms have different build numbers, which Apple allows. The user added the macOS platform the same day.

@@ -19,6 +19,11 @@ for file in manifest.json library.html; do
     exit 1
   fi
 done
+# App Store Connect takes a folder with a second Info.plist for a broken bundle, and refuses the upload.
+if [ -e "$resources/Info.plist" ]; then
+  echo "error: the archived Safari extension has an Info.plist in Resources; see SatchelSafariMac in apple/project.yml" >&2
+  exit 1
+fi
 team=$(node -p "require('./config/local.config.json').apple.developmentTeam")
 sed "s/__TEAM_ID__/$team/" scripts/deploy/ExportOptions.plist > "$out/ExportOptions.plist"
 xcodebuild -exportArchive -archivePath "$out/Satchel.xcarchive" \
