@@ -1,6 +1,6 @@
 # Mac App Store release
 
-Status: claimed
+Status: ready-for-human
 Type: task
 Blocked by: 03
 
@@ -13,3 +13,8 @@ The user asked on 2026-12-26 for both apps to be made ready for publication, and
 - **Review risk:** guideline 2.4.5(iii) limits apps that start by themselves. Opening the library page starts the app, which the app's window and the review notes both say. If Apple objects, drop `startApp()` and have the page ask the user to open Satchel.
 
 ## Comments
+
+2026-12-26: the agent's part is done. Both apps are archived and exported as **build 77** of 2026.12.0, from commit e2a8550 (the commits after it change only store artwork and this file):
+- **Checked on the exports:** both are signed, and they use the Production push and CloudKit environments and the shared App Group. The Mac app is sandboxed, has its icon, and runs on Apple silicon and Intel.
+- **Screenshots:** four for each platform, rendered on a Mac. They have an opaque alpha channel, as release 1's did. If App Store Connect refuses the Mac ones for that, flatten them.
+- **Nothing is uploaded.** Upload these builds, or check the build number before making new ones: it's the commit count, so an archive from `main` right after the squash merge is also 77.
