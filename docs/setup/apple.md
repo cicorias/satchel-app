@@ -103,13 +103,21 @@ The Mac app uses the iPhone app's App IDs, group, and container, so there's noth
 
 A build signed for development uses CloudKit's **Development** environment. Saves made by the App Store or TestFlight app are in **Production**, so they don't show up in it. To see those, use a TestFlight build of the Mac app.
 
-Before the first Mac release, App Store Connect needs a macOS platform on the existing app (**Satchel → Add Platform → macOS**) with its own screenshots. The archive and upload scripts only handle iPhone so far; see `.scratch/mac-safari-library/issues/05-mac-app-store-release.md`.
+### Adding the Mac app to the store (once)
+
+The Mac app goes on the existing App Store listing as a second platform, which Apple calls [universal purchase](https://developer.apple.com/support/universal-purchase/). Don't create a second app. **It can't be undone:** once Apple has approved both versions, neither platform can be taken off the listing.
+
+1. In App Store Connect, open **Apps → Satchel - Web Clipper**, and choose **Add Platform** in the sidebar. Select **macOS** and choose **Add**.
+2. The new version is called `1.0`. Change it to the `version` in `config/app.config.json`.
+3. Everything but the promotional text, description, and screenshots is copied from the iPhone version. Fill those in from `store/app-store/listing.md`, with `mac-screenshot-1` to `mac-screenshot-4`.
 
 ## 7. Release flow (once 1–5 are done)
 
 ```sh
 mise run deploy:ios-archive   # signed Release archive + App Store Connect export
 mise run deploy:ios-upload    # uploads to App Store Connect, then appears in TestFlight
+mise run deploy:mac-archive   # the same for the Mac app: an installer package
+mise run deploy:mac-upload
 ```
 
 Bump `version` in `config/app.config.json` (CalVer, ADR-0015) for each release. The build number is the git commit count, unless you set `BUILD_NUMBER`.

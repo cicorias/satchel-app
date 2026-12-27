@@ -1,6 +1,6 @@
 # First run on a Mac
 
-Status: ready-for-human
+Status: resolved
 Type: task
 Blocked by: 02
 
@@ -15,4 +15,4 @@ Done when the Satchel window says that the extension is on and the library syncs
 - `scripts/build/mac.sh` needed `-allowProvisioningDeviceRegistration` to register the Mac.
 - The app crashed at launch in the callback of `getStateOfSafariExtension`, which Safari calls off the main thread. The async version doesn't.
 
-Still open: turning the extension on, and the library page in Safari.
+The user tried the library page in Safari the same evening: "looks great".

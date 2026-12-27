@@ -24,6 +24,8 @@ To ship it: `mise run deploy:ios-archive` and `deploy:ios-upload`, the TestFligh
 - Saving still works without tags.
 - On an iPhone with Apple Intelligence, more chips may appear in the share sheet a moment later.
 
+**Released together with the first Mac version** (2026-12-26): the text and the last screenshot mention the Mac. See `../../mac-safari-library/issues/05-mac-app-store-release.md`.
+
 ## Comments
 
 2026-12-26: the duplicated image has two causes, both reproduced in Chromium with the capture bundle and covered by `fixtures/pages/lazy-images-after-load/`:

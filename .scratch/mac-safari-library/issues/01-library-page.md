@@ -1,6 +1,6 @@
 # The library page and the messages behind it
 
-Status: claimed
+Status: resolved
 Type: task
 Blocked by: -
 
