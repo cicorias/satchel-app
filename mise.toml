@@ -125,7 +125,7 @@ description = "Record the App Store app preview video (886x1920, at most 30 s) o
 run = "scripts/art/preview.sh"
 
 [tasks."art:screenshots"]
-description = "Capture App Store screenshots on a fresh simulator and composite them into the frames"
+description = "Capture the iPhone and Mac App Store screenshots and composite them into the frames (ONLY=mac)"
 run = "scripts/art/screenshots.sh"
 
 # --- deploy ------------------------------------------------------------------
@@ -136,6 +136,14 @@ run = "scripts/deploy/ios-archive.sh"
 [tasks."deploy:ios-upload"]
 description = "Upload the exported IPA to App Store Connect / TestFlight"
 run = "scripts/deploy/ios-upload.sh"
+
+[tasks."deploy:mac-archive"]
+description = "Archive and export a signed Mac build (App Store Connect)"
+run = "scripts/deploy/mac-archive.sh"
+
+[tasks."deploy:mac-upload"]
+description = "Upload the exported Mac package to App Store Connect / TestFlight"
+run = "scripts/deploy/mac-upload.sh"
 
 [tasks."deploy:cloudkit-schema"]
 description = "Validate, import, or export the CloudKit schema (validate|import|export|diff; ENV=production)"
